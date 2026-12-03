@@ -188,15 +188,62 @@ describe("la courbe des soldes n'a plus de séries écrites à la main", () => {
 // ═══════════════════════════════════════════════════════════════════════
 
 describe("les natures décident, pas les libellés de l'auteur", () => {
-  it("une sortie d'épargne crédite le compte DÉCLARÉ pour la recevoir", () => {
+  it("une sortie d'épargne sur un compte SANS solde crédite le compte DÉCLARÉ pour la recevoir", () => {
+    const s = calculerSoldes(
+      [tx({ compte: "Cagnotte du Voilier", type: "Reprise de mise", dc: "Crédit", montant: 80, monthKey: "2026-01" })],
+      MOIS, { "Caisse de bord": 1000, "Coffre du quai": 500 }, R
+    );
+    // La Cagnotte ne porte pas de solde : le Coffre reçoit la sortie (+80).
+    // Son compte lié (la Caisse) ne répercute que les débits : rien pour elle.
+    expect(s.currentBalances["Caisse de bord"]).toBe(1000);
+    expect(s.currentBalances["Coffre du quai"]).toBe(580);
+    expect(s.sortiesNonCreditees).toEqual({ lignes: 0, montant: 0 });
+  });
+
+  // Format 2.3 — la sortie posée sur le compte qui reçoit l'argent.
+  it("une sortie d'épargne sur un compte qui PORTE un solde crédite ce compte, une seule fois", () => {
     const s = calculerSoldes(
       [tx({ compte: "Caisse de bord", type: "Reprise de mise", dc: "Crédit", montant: 80, monthKey: "2026-01" })],
       MOIS, { "Caisse de bord": 1000, "Coffre du quai": 500 }, R
     );
-    // La Caisse reçoit son propre crédit (+80), le Coffre reçoit la sortie
-    // d'épargne (+80) — ce sont deux calculs distincts sur le même mouvement.
+    // La Caisse reçoit la sortie par son propre crédit (+80). Le compte
+    // déclaré pour les sorties ne la reçoit PAS une seconde fois.
     expect(s.currentBalances["Caisse de bord"]).toBe(1080);
+    expect(s.currentBalances["Coffre du quai"]).toBe(500);
+    expect(s.currentBalances.Total).toBe(1580);
+    expect(s.sortiesNonCreditees).toEqual({ lignes: 0, montant: 0 });
+  });
+
+  it("une sortie d'épargne posée sur le compte déclaré lui-même ne compte qu'une fois", () => {
+    const s = calculerSoldes(
+      [tx({ compte: "Coffre du quai", type: "Reprise de mise", dc: "Crédit", montant: 80, monthKey: "2026-01" })],
+      MOIS, { "Caisse de bord": 1000, "Coffre du quai": 500 }, R
+    );
+    // +80 une seule fois (et non +160). Le Coffre est lié à la Caisse en
+    // sens Crédit : la Caisse perd 80 par la règle du compte lié, à part.
     expect(s.currentBalances["Coffre du quai"]).toBe(580);
+    expect(s.currentBalances["Caisse de bord"]).toBe(920);
+  });
+
+  it("une sortie d'épargne sur un compte NON déclaré va au compte déclaré, comme avant", () => {
+    const s = calculerSoldes(
+      [tx({ compte: "Livret au loin", type: "Reprise de mise", dc: "Crédit", montant: 80, monthKey: "2026-01" })],
+      MOIS, { "Caisse de bord": 1000, "Coffre du quai": 500 }, R
+    );
+    expect(s.currentBalances["Caisse de bord"]).toBe(1000);
+    expect(s.currentBalances["Coffre du quai"]).toBe(580);
+  });
+
+  it("l'écran Épargne compte la sortie par son type, quel que soit son compte", () => {
+    const transactions = [
+      tx({ compte: "Caisse de bord", type: "Reprise de mise", montant: 50, dc: "Crédit" }),
+      tx({ compte: "Cagnotte du Voilier", type: "Reprise de mise", montant: 30, dc: "Crédit" }),
+    ];
+    const e = calculerEpargne({
+      txSource: transactions, baseTx: transactions, allMonthsInRange: MOIS,
+      currentMonth: "2026-02", prevMonth: "2026-01", selEpMonth: null,
+    }, R);
+    expect(e.kpis.totalSorties).toBe(80);
   });
 
   it("un transfert interne sort des recettes et des dépenses", () => {
@@ -304,10 +351,20 @@ describe("sans déclaration, l'outil n'invente pas les règles de l'auteur", () 
   it("une sortie RECONNUE mais sans compte déclaré est comptée et chiffrée", () => {
     const sansCompte = construireRegles({ ...CONFIG, compteCreditSortiesEpargne: null });
     const s = calculerSoldes(
-      [tx({ type: "Reprise de mise", dc: "Crédit", montant: 80, monthKey: "2026-01" })],
+      [tx({ compte: "Cagnotte du Voilier", type: "Reprise de mise", dc: "Crédit", montant: 80, monthKey: "2026-01" })],
       MOIS, { "Caisse de bord": 1000, "Coffre du quai": 500 }, sansCompte
     );
     expect(s.sortiesNonCreditees).toEqual({ lignes: 1, montant: 80 });
+  });
+
+  it("sans compte déclaré, une sortie posée sur un compte qui porte un solde n'est pas « non créditée »", () => {
+    const sansCompte = construireRegles({ ...CONFIG, compteCreditSortiesEpargne: null });
+    const s = calculerSoldes(
+      [tx({ compte: "Caisse de bord", type: "Reprise de mise", dc: "Crédit", montant: 80, monthKey: "2026-01" })],
+      MOIS, { "Caisse de bord": 1000, "Coffre du quai": 500 }, sansCompte
+    );
+    expect(s.currentBalances["Caisse de bord"]).toBe(1080);
+    expect(s.sortiesNonCreditees).toEqual({ lignes: 0, montant: 0 });
   });
 });
 

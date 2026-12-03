@@ -149,10 +149,15 @@ const lignes = transactions.map((t) => {
     const sensLie = compte.sensRepercute ?? "";
     if (sensLie === "Les deux" || sensLie === dcRep) effetLie = arrondir(-mRep);
   }
-  const sortieEpargne = aNature(t.type, "sortie-epargne") ? montant : 0;
+  // Format 2.3 — une sortie d'épargne posée sur un compte qui porte un solde
+  // agit sur ce compte par l'effet (R), comme toute ligne. La colonne U ne
+  // garde que les sorties posées sur un compte sans solde, ou non déclaré :
+  // celles-là vont au compte crédité par les sorties d'épargne.
+  const estSortie = aNature(t.type, "sortie-epargne");
+  const sortieEpargne = estSortie && !(compte && compte.porteUnSolde) ? montant : 0;
   return {
     ...t, montantBrut, montant, sens, classe, categorie, compte: t.compte,
-    compte1: 1, rembourse, transfert, depense, effet, lie, effetLie, sortieEpargne,
+    compte1: 1, rembourse, transfert, depense, effet, lie, effetLie, estSortie, sortieEpargne,
   };
 });
 
@@ -323,7 +328,7 @@ const NOTES = {
   "Effet sur le compte": CALC + "+ pour un crédit, − pour un débit.",
   "Compte lié": CALC + "Le compte lié déclaré dans Paramètres.",
   "Effet sur le compte lié": CALC + "Ce qui est reporté sur le compte lié.",
-  "Sortie d'épargne": CALC + "Le montant sorti d'un livret.",
+  "Sortie d'épargne": CALC + "Le montant sorti d'un livret, quand la ligne est sur un compte sans solde : il va au compte crédité par les sorties d'épargne. Sur un compte qui porte un solde : 0, la ligne crédite déjà ce compte.",
   "N° dépense du mois": CALC + "Le rang de la ligne parmi les dépenses du mois choisi dans Visualisation (B1). Sert à la liste en bas de Visualisation.",
   // Paie
   Mois: "Obligatoire. Choisissez le mois dans la liste. Ex. : septembre 2026.",
@@ -490,7 +495,12 @@ function formules(r) {
       `IF($K${r}="","",IF($S${r}="",0,IF(ISNUMBER(SEARCH("apport-exterieur",${nature})),0,` +
       `IF(OR(${compteLigne(r, "I")}="Les deux",${compteLigne(r, "I")}=IF($P${r}=1,"Débit",$L${r})),` +
       `-IF($P${r}=1,-$K${r},$K${r}),0))))`,
-    U: `IF($K${r}="","",IF(ISNUMBER(SEARCH("sortie-epargne",${nature})),$K${r},0))`,
+    // Format 2.3 — le montant, seulement si le compte de la ligne ne porte
+    // pas de solde (« non ») ou n'est pas déclaré ; sinon 0 : la ligne agit
+    // déjà sur son compte par R.
+    U:
+      `IF($K${r}="","",IF(ISNUMBER(SEARCH("sortie-epargne",${nature})),` +
+      `IF(AND(ISNUMBER(MATCH($C${r},${F}!$D:$D,0)),${compteLigne(r, "G")}<>"non"),0,$K${r}),0))`,
     // H.4 — le rang de la ligne parmi les dépenses du mois choisi dans
     // Visualisation. Un compteur ligne à ligne (MAX des lignes au-dessus + 1) :
     // pas de formule matricielle (mesuré au F.7 : Excel pour Mac les rend vides).
@@ -713,7 +723,7 @@ const sorties = libelleDe.get(P.compteCreditSortiesEpargne) ?? "";
 const pret = config.pret;
 const PARAMS = [
   ["Paramètre", "Valeur"],
-  ["Version du format", 2.2],
+  ["Version du format", 2.3],
   ["Début de relevé", dateUTC(config.couverture.debut), DATE],
   ["Fin de relevé", dateUTC(config.couverture.fin), DATE],
   ["Compte crédité par les sorties d'épargne", sorties],
@@ -842,6 +852,7 @@ for (let r = 2; r <= PE - 2; r++) wsParam.getRow(r).height = 20;
 encadre(wsParam, 1, 2, "RÉGLAGES — comment remplir", [
   "Une ligne par réglage : le nom en A, la valeur en B. Ne changez pas les noms.",
   "Début et Fin de relevé : les dates que couvre votre fichier.",
+  "Compte crédité par les sorties d'épargne : il reçoit les sorties posées sur un compte sans solde.",
   "Prêt : les 4 lignes ensemble, ou aucune. Date de début au format AAAA-MM.",
   "Une ligne vide ou une valeur illisible n'est jamais remplacée par défaut : l'import le dit.",
 ]);
@@ -1154,8 +1165,15 @@ ligneCalc("Total des recettes", [[
 enGras();
 // V6 : les sorties d'épargne du mois entrent dans les revenus totaux (ce ne
 // sont pas des recettes pour l'application : l'argent vient de vos comptes).
-const sortiesMois = somme(dansMois, (l) => l.sortieEpargne);
-const ligneSorties = ligneCalc("Sorties d'épargne du mois", [[`SUMIFS(${TX("U")},${DANS_MOIS})`, sortiesMois]]);
+// Format 2.3 : TOUTES les sorties du mois, reconnues par la nature de leur
+// type — qu'elles soient posées sur un compte sans solde (colonne U) ou sur
+// le compte qui reçoit l'argent (U = 0).
+const sortiesMois = somme((l) => dansMois(l) && l.estSortie, (l) => l.montant);
+const ligneSorties = ligneCalc("Sorties d'épargne du mois", [[
+  `SUMPRODUCT((${TX("O")}=1)*(${TX("A")}>=$B$1)*(${TX("A")}<$D$1)` +
+    `*(COUNTIFS(${PLAGE("M", P_TYPES)},${TX("D")},${PLAGE("N", P_TYPES)},"*sortie-epargne*")>0),${TX("K")})`,
+  sortiesMois,
+]]);
 r++;
 
 // Les dépenses par compte à solde, avec celles de ses comptes sans solde

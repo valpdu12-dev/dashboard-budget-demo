@@ -309,6 +309,14 @@ comportement de `comptesInitialises`, qui filtre sur `COMPTES_AVEC_SOLDE`.
 sortie dans l'écran Épargne. Ce sont deux calculs différents sur le même
 mouvement, pas deux comptages du même euro dans le même total.
 
+**Format 2.3 — la sortie posée sur le compte qui reçoit l'argent.** Une sortie
+peut être écrite là où l'argent arrive, sur un compte qui **porte un solde**
+(sens `Crédit`). Elle crédite alors **ce compte**, par la règle 2 du §4.7, comme
+toute ligne ; le compte déclaré ne la reçoit **pas** une seconde fois. Le compte
+déclaré ne reçoit que les sorties posées sur un compte **sans solde** (`Porte un
+solde` = `non`) ou sur un compte **non déclaré**. L'écran Épargne, lui, compte
+toujours la sortie par son type, quel que soit son compte.
+
 **d) Feuilles annuelles agrégées.** Inchangé depuis le lot B : une ligne
 strictement identique à une autre est rejetée comme doublon, avec ses deux
 emplacements.
@@ -395,9 +403,12 @@ Pour **chaque ligne**, dans cet ordre :
 3. **Le compte lié** — si le compte en déclare un, **et** si le sens de la ligne
    est le `Sens répercuté` déclaré, **et** si le type n'est pas de nature
    `apport-exterieur` (D3b) : le montant est **retiré** du compte lié.
-4. **Sortie d'épargne** — si le type est de nature `sortie-epargne` : le montant
-   est **ajouté** au compte déclaré par `Compte crédité par les sorties
+4. **Sortie d'épargne** — si le type est de nature `sortie-epargne` **et** si le
+   compte de la ligne **ne porte pas de solde** (ou n'est pas déclaré) : le
+   montant est **ajouté** au compte déclaré par `Compte crédité par les sorties
    d'épargne` (D2). Sans compte déclaré, rien n'est ajouté, et l'écran le dit.
+   Format 2.3 : sur un compte qui porte un solde, la règle 2 suffit — la ligne
+   crédite son propre compte, une seule fois.
 
 **Pourquoi `Sens répercuté` est obligatoire, et mesuré.** Les règles actuelles de
 `useBalances.ts` ne se répercutent **que sur un seul sens par compte** :

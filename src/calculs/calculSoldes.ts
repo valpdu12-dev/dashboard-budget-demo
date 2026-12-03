@@ -10,6 +10,8 @@
 //   `t.type !== "Virement extérieur"`      nature `apport-exterieur`
 //   `t.compte === "Sortie Epargne"`        nature `sortie-epargne` du TYPE,
 //     (un pseudo-compte)                     créditée au compte déclaré
+//                                            (format 2.3 : seulement quand
+//                                            son compte ne porte pas de solde)
 //   `COMPTES_REELS` (liste figée)          les comptes déclarés, ou les
 //                                            comptes présents dans les données
 //   cinq séries écrites à la main          les comptes qui portent un solde
@@ -22,6 +24,9 @@
 //     dont le TYPE porte la nature `sortie-epargne` crédite désormais le
 //     compte déclaré une fois pour toutes dans `Paramètres` (D2). Sans compte
 //     déclaré, elle ne crédite RIEN — et l'écran le dit, chiffré.
+//     Format 2.3 : une sortie posée sur un compte qui porte un solde (celui
+//     qui reçoit l'argent) crédite CE compte, comme toute ligne ; le compte
+//     déclaré ne reçoit que les sorties posées sur un compte sans solde.
 //   - **L'exception `Virement extérieur`.** C'était une règle de compte qui
 //     dépendait d'un libellé de type. Elle devient la nature
 //     `apport-exterieur`, qui neutralise le compte lié (D3b). Mesuré sur le
@@ -72,7 +77,9 @@ export interface SoldesCalcules {
   variationsByMonth: Record<string, Record<string, number>>;
   /**
    * Montant des sorties d'épargne qu'aucun compte ne reçoit, faute de
-   * déclaration (D2). `0` quand il n'y en a pas — et l'écran ne dit rien.
+   * déclaration (D2). Une sortie posée sur un compte qui porte un solde
+   * n'y entre jamais : ce compte la reçoit. `0` quand il n'y en a pas — et
+   * l'écran ne dit rien.
    */
   sortiesNonCreditees: { lignes: number; montant: number };
 }
@@ -164,8 +171,13 @@ export function calculerSoldes(
         }
       }
 
-      // ③ Sortie d'épargne : le TYPE la reconnaît, le compte déclaré la reçoit.
-      if (regles.aNature(t.type, "sortie-epargne")) {
+      // ③ Sortie d'épargne : le TYPE la reconnaît. Posée sur un compte qui
+      //    porte un solde, elle agit déjà par ① sur ce compte : rien de plus.
+      //    Posée sur un compte sans solde, ou sur un compte non déclaré, le
+      //    compte déclaré pour les recevoir la reçoit (format 2.3, §4.7 du
+      //    contrat). Sans cette condition, une sortie posée sur le compte
+      //    qui reçoit l'argent serait comptée deux fois.
+      if (regles.aNature(t.type, "sortie-epargne") && !porteUnSolde.has(normaliserCle(t.compte))) {
         if (regles.compteSorties && porteUnSolde.has(normaliserCle(regles.compteSorties))) {
           running[regles.compteSorties] += m;
         } else {

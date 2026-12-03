@@ -360,7 +360,7 @@ En-têtes : `Paramètre` et `Valeur`.
 
 | Paramètre | Valeur attendue | Obligatoire |
 |---|---|---|
-| `Version du format` | `1`, `2`, `2.1` ou `2.2` | non — absent = lu comme une v1 |
+| `Version du format` | `1`, `2`, `2.1`, `2.2` ou `2.3` | non — absent = lu comme une v1 |
 | `Compte crédité par les sorties d'épargne` | nom d'un compte | non — **v2** |
 | `Début de relevé` | date | non |
 | `Fin de relevé` | date | non |
@@ -425,6 +425,15 @@ dit, en invitant à déclarer la date.
 `sortie-epargne` sort de l'argent d'un livret, cet argent arrive quelque part.
 Cette ligne dit où. Absente, la sortie diminue l'épargne **sans créditer aucun
 compte** — et l'écran le dit, plutôt que de choisir un compte à votre place.
+
+**v2.3 — ou sur le compte qui reçoit l'argent.** Vous pouvez aussi écrire la
+sortie directement sur le compte où l'argent arrive (type de nature
+`sortie-epargne`, sens `Crédit`), comme sur votre relevé. Si ce compte **porte un
+solde**, la sortie crédite ce compte, une seule fois, et le compte déclaré
+ci-dessus ne la reçoit pas. Ce compte ne reçoit que les sorties posées sur un
+compte sans solde (`Porte un solde` = `non`) ou non déclaré. Dans le modèle, la
+colonne calculée `Sortie d'épargne` (U) vaut donc le montant seulement sur un
+compte sans solde ou non déclaré, et `0` ailleurs.
 
 ### 5.2 Tableau « Compte »
 
@@ -660,3 +669,4 @@ un échec constaté, jamais.
 | **v2.1** | **22/09/2026** | **Lot E.0.** Le bloc Prêt gagne une **forme « taux »** : `date de début`, `taux annuel`, `durée (mois)` — la mensualité est **calculée** (§5.1). L'ancienne forme (`mensualité`, `nombre d'échéances`) reste lue ; les deux présentes doivent concorder à 1 € près, sinon refus. Aucune ligne existante détournée : un fichier v2 se lit sans être retouché. |
 | **v2.2** | **24–25/09/2026** | **Lot F.** `Prêt — date de début` **obligatoire** pour la forme « taux », `première échéance` en synonyme ; échéancier calculé depuis cette date, et contrôlé par les transactions (§5.1). Ligne prévisionnelle échue comptée jusqu'à la `Fin de relevé` (§3.5). `Montant` et `Montant brut` remplis : comparés (§3.4). Un crédit sur un type de dépense est un remboursement (§3.3). Un type de sortie d'épargne déclaré comme compte : ligne ignorée, et dit (§5.6). Un fichier v2.1 se lit sans être retouché, sauf une forme « taux » sans date, désormais refusée. |
 | **v2.3** | **28/10/2026** | **Patrimoine D-1 / D-2.** Nouvelle feuille facultative **`Patrimoine`** (§4 bis) : un solde par compte et par mois, nature `Epargne`, `Liquidité` ou `Immobilier`. En-tête cherché dans les 50 premières lignes. « Date dépassée » jugée sur la date du jour — seule exception à la règle « jamais l'horloge ». Montant en texte lu comme dans `Transactions`. Tout problème est un avertissement : la feuille ne bloque jamais l'import. Le modèle porte la feuille, avec des lignes d'exemple. Un fichier v2.2 se lit sans être retouché et donne les mêmes chiffres. |
+| **v2.3 (suite)** | **03/12/2026** | **La sortie d'épargne sur le compte qui reçoit l'argent** (§5.1). Une sortie posée sur un compte qui **porte un solde** crédite ce compte, une seule fois ; le `Compte crédité par les sorties d'épargne` ne reçoit plus que les sorties posées sur un compte sans solde ou non déclaré. Modèle : colonne `Sortie d'épargne` (U) à `0` sur un compte qui porte un solde ; « Sorties d'épargne du mois » (Visualisation) compte toutes les sorties par la nature du type. Le modèle écrit désormais `Version du format` = `2.3` (la feuille `Patrimoine` du 28/10 n'avait pas changé ce nombre). Aucune colonne détournée : un fichier v2.2 se lit sans être retouché, et ses sorties posées sur un compte sans solde donnent les mêmes chiffres. |

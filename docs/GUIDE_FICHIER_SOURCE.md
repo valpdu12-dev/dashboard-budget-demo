@@ -309,6 +309,11 @@ sorties d'épargne`, qui dit sur quel compte atterrit l'argent repris à votre
 épargne. Sans elle, vos reprises ne sont créditées nulle part — et l'écran
 vous le dit, chiffré.
 
+Vous pouvez aussi écrire la reprise **sur le compte où l'argent arrive**, comme
+sur votre relevé (sens `Crédit`). Si ce compte porte un solde, il est crédité,
+une seule fois. La ligne ci-dessus ne sert alors qu'aux reprises écrites sur un
+compte sans solde.
+
 Si votre ancien fichier déclare aussi ce type de reprise **comme un compte**
 dans le tableau des comptes, cette ligne est ignorée et l'aperçu vous le dit :
 déclarez plutôt un compte sans solde propre (`Porte un solde` = `non`) et
