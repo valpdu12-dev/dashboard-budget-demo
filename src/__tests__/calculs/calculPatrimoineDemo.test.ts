@@ -18,9 +18,9 @@
 //   Total                                        |  66 440,85         | 65 047,69  | 55 833,53
 //
 // Dépenses (KPI 6), janvier → août 2026, dépense nette sans les transferts
-// internes déclarés : 3 781,30 + 3 367,86 + 1 085,63 + 3 139,74 + 3 441,10
-// + 3 037,00 + 3 157,87 + 2 805,38 = 23 815,88 € sur 8 mois = 2 976,985
-// → 2 976,99 €/mois. Transferts internes exclus sur la période : 1 050 €.
+// internes déclarés : 3 798,10 + 3 367,86 + 1 085,63 + 3 259,74 + 3 463,40
+// + 3 096,90 + 3 157,87 + 2 844,38 = 24 073,88 € sur 8 mois = 3 009,235
+// → 3 009,24 €/mois (dont 258 € de « Travail », lignes ajoutées le 10/12/2026). Transferts internes exclus sur la période : 1 050 €.
 
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
@@ -45,7 +45,7 @@ const LIVRET_A = "Banque A - Livret";
 const COURANT_B = "Banque B - Courant";
 const TITRES_B = "Banque B - Compte titres";
 const AV_B = "Assurance-vie Banque B";
-const DEPENSES = 2976.99;
+const DEPENSES = 3009.24;
 
 describe("profil Démo — dernier mois complet et KPI (YTD, immobilier inclus)", () => {
   const res = calcul();
@@ -87,11 +87,11 @@ describe("profil Démo — dernier mois complet et KPI (YTD, immobilier inclus)"
     ]);
   });
 
-  it("KPI 6 : 4 485,40 ÷ 2 976,99 = 1,51 mois (transferts internes exclus)", () => {
+  it("KPI 6 : 4 485,40 ÷ 3 009,24 = 1,49 mois (transferts internes exclus)", () => {
     expect(k.matelas!.depensesMensuelles).toBe(DEPENSES);
     expect(k.matelas!.nbMoisDepenses).toBe(8);
     expect(k.matelas!.nbMois).toBeCloseTo(4485.4 / DEPENSES, 10);
-    expect(k.matelas!.nbMois.toFixed(2)).toBe("1.51");
+    expect(k.matelas!.nbMois.toFixed(2)).toBe("1.49");
   });
 });
 

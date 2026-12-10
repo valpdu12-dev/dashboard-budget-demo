@@ -11,7 +11,7 @@
 // fichier.
 //
 // Deux jeux, parce qu'un seul ne prouverait rien :
-//   1. le jeu de démonstration publié — 1 053 transactions, 8 comptes ;
+//   1. le jeu de démonstration publié — 1 067 transactions, 8 comptes ;
 //   2. le classeur modèle, lu par la chaîne d'import complète.
 //
 // Ce que le rapprochement NE prouve pas : que les règles sont justes. Il
@@ -217,8 +217,10 @@ function mesureComplete(): Record<string, number> {
 // ─────────────────────────────────────────────────────────────────────────
 
 /**
- * Le jeu de démonstration publié — 1 053 transactions, 8 comptes, 25 mois.
+ * Le jeu de démonstration publié — 1 067 transactions, 8 comptes, 25 mois.
  * Mesuré le 17/09/2026, avant tout déplacement de calcul.
+ * Mis à jour le 10/12/2026 : 14 lignes « Travail » ajoutées au jeu (826,20 €, toutes sur
+ * « Banque A - Courant ») ; chaque chiffre changé a été recalculé et relu à la main.
  */
 const REFERENCE_DEMO: Record<string, number> = {
   // F.3 (24/09/2026), décision O6 — le prêt de la démo passe en forme
@@ -230,44 +232,44 @@ const REFERENCE_DEMO: Record<string, number> = {
   // ── filtres ──
   "filtres.nbMois": 25,
   "filtres.nbMoisPeriode": 25,
-  "filtres.nbBase": 982,
-  "filtres.nbBrut": 1053,
+  "filtres.nbBase": 996,
+  "filtres.nbBrut": 1067,
   // ── soldes ──
-  "soldes.currentBalances.Banque A - Courant": 5245.42,
+  "soldes.currentBalances.Banque A - Courant": 4419.22,
   "soldes.currentBalances.Banque B - Courant": 1528.56,
   "soldes.currentBalances.Banque B - Compte joint": 1459.11,
   "soldes.currentBalances.Banque C - Compte joint": 1066.62,
   "soldes.currentBalances.Titres-restaurant": 1220.45,
-  "soldes.currentBalances.Total": 10520.16,
+  "soldes.currentBalances.Total": 9693.96,
   "soldes.balancesByMonth#n": 25,
-  "soldes.balancesByMonth#somme": 465929.88,
+  "soldes.balancesByMonth#somme": 445530.08,
   "soldes.variationsByMonth#n": 25,
-  "soldes.variationsByMonth#somme": 907379.88,
+  "soldes.variationsByMonth#somme": 886980.08,
   "soldes.comptesNonInitialises#n": 0,
   "soldes.comptesNonInitialises#somme": 0,
   "soldes.aucunSoldeConnu": 0,
   "soldes.comptesPresents#n": 8,
   "soldes.comptesPresents#somme": 0,
   "soldes.courbe#n": 25,
-  "soldes.courbe#somme": 465925,
+  "soldes.courbe#somme": 445523,
   // ── kpis ──
-  "kpis.curBal.Banque A - Courant": 5245.42,
+  "kpis.curBal.Banque A - Courant": 4419.22,
   "kpis.curBal.Banque B - Courant": 1528.56,
   "kpis.curBal.Banque B - Compte joint": 1459.11,
   "kpis.curBal.Banque C - Compte joint": 1066.62,
   "kpis.curBal.Titres-restaurant": 1220.45,
-  "kpis.curBal.Total": 10520.16,
-  "kpis.prevBal.Banque A - Courant": 4974.78,
+  "kpis.curBal.Total": 9693.96,
+  "kpis.prevBal.Banque A - Courant": 4176.48,
   "kpis.prevBal.Banque B - Courant": 1562.33,
   "kpis.prevBal.Banque B - Compte joint": 1418.56,
   "kpis.prevBal.Banque C - Compte joint": 1077.3,
   "kpis.prevBal.Titres-restaurant": 1180.94,
-  "kpis.prevBal.Total": 10213.91,
-  "kpis.depCur": 2633.14,
-  "kpis.depPrev": 2805.38,
+  "kpis.prevBal.Total": 9415.61,
+  "kpis.depCur": 2661.04,
+  "kpis.depPrev": 2844.38,
   "kpis.recCur": 3089.39,
   "kpis.recPrev": 3056.42,
-  "kpis.netMonth": 456.25,
+  "kpis.netMonth": 428.35,
   "kpis.lastSal.brut": 3722.93,
   // F.3 — le net retire désormais les « autres retenues » (2970.07 avant).
   "kpis.lastSal.net": 2944.39,
@@ -281,8 +283,8 @@ const REFERENCE_DEMO: Record<string, number> = {
   "kpis.prevSal.indem": 0,
   "kpis.prevSal.retenues": 27.66,
   "kpis.fixe": 925.52,
-  "kpis.occ": 718.46,
-  "kpis.tauxEpargne": 0.11,
+  "kpis.occ": 746.36,
+  "kpis.tauxEpargne": 0.1,
   // ── epargne ──
   "epargne.kpis.totalEp": 28059.09,
   "epargne.kpis.totalEntrees": 28445.7,
@@ -306,29 +308,29 @@ const REFERENCE_DEMO: Record<string, number> = {
   "depenses.organismes#n": 4,
   "depenses.organismes#somme": 0,
   "depenses.expMonthlyLines#n": 25,
-  "depenses.expMonthlyLines#somme": 290226,
-  "depenses.expByCat2#n": 11,
-  "depenses.expByCat2#somme": 73868,
-  "depenses.expByType#n": 26,
-  "depenses.expByType#somme": 73867,
-  "depenses.detailRows#n": 927,
-  "depenses.detailRows#somme": 73866.8,
-  "depenses.detailTotal": 73866.8,
+  "depenses.expMonthlyLines#somme": 293474,
+  "depenses.expByCat2#n": 12,
+  "depenses.expByCat2#somme": 74694,
+  "depenses.expByType#n": 29,
+  "depenses.expByType#somme": 74693,
+  "depenses.detailRows#n": 941,
+  "depenses.detailRows#somme": 74693,
+  "depenses.detailTotal": 74693,
   "depenses.topMerchants#n": 10,
   "depenses.topMerchants#somme": 39347,
   "depenses.cumulParJour#n": 31,
-  "depenses.cumulParJour#somme": 1538051,
-  "depenses.compNvsN1#n": 11,
-  "depenses.compNvsN1#somme": 50651,
+  "depenses.cumulParJour#somme": 1554116,
+  "depenses.compNvsN1#n": 12,
+  "depenses.compNvsN1#somme": 51170,
   "depenses.compNvsN1Mois": 9,
   // ── budget ──
-  "budget.rows#n": 11,
-  "budget.rows#somme": 147844,
-  "budget.kpis.totalBudgeted": 2742,
-  "budget.kpis.totalActual": 2589,
+  "budget.rows#n": 12,
+  "budget.rows#somme": 149720,
+  "budget.kpis.totalBudgeted": 2782,
+  "budget.kpis.totalActual": 2622,
   "budget.kpis.overrunCount": 3,
-  "budget.kpis.complianceRate": 67,
-  "budget.kpis.balance": 153,
+  "budget.kpis.complianceRate": 70,
+  "budget.kpis.balance": 160,
   "budget.topRows#n": 9,
   "budget.topRows#somme": 145810,
   "budget.isLoading": 0,
@@ -393,9 +395,9 @@ const REFERENCE_DEMO: Record<string, number> = {
  *
  * Une seule exception, et elle est structurelle : l'écran Budget. Le format
  * de fichier ne porte pas d'objectifs de budget (lot B) — le modèle importé
- * n'en a donc aucun. Ses 12 clés sont mesurées à part : mêmes 11 lignes, 9 en
+ * n'en a donc aucun. Ses 12 clés sont mesurées à part : mêmes 12 lignes, 9 en
  * tête, 24 mois comparables que la démo ; aucun montant budgété, taux de
- * respect « non calculable ». Les sommes de lignes (76 856, 76 273) sont
+ * respect « non calculable ». Les sommes de lignes (77 716, 76 273) sont
  * celles de la démo moins ses objectifs.
  *
  * L'ancienne référence (51 transactions, 3 mois) décrivait le modèle écrit à
@@ -405,8 +407,8 @@ const REFERENCE_MODELE: Record<string, number> = {
   ...Object.fromEntries(
     Object.entries(REFERENCE_DEMO).filter(([k]) => !k.startsWith("budget."))
   ),
-  "budget.rows#n": 11,
-  "budget.rows#somme": 76856,
+  "budget.rows#n": 12,
+  "budget.rows#somme": 77716,
   "budget.kpis.totalBudgeted": 0,
   "budget.kpis.totalActual": 0,
   "budget.kpis.overrunCount": 0,
@@ -472,7 +474,7 @@ describe("rapprochement à zéro écart — classeur modèle", () => {
       for (const col of "ABCDEFGHIJKLMNOPQRSTU") delete ws[`${col}2`];
     });
     epinglerFiltres();
-    expect(useDataStore.getState().transactions).toHaveLength(1052);
+    expect(useDataStore.getState().transactions).toHaveLength(1066);
     expect(() => comparer(mesureComplete(), REFERENCE_MODELE)).toThrow();
   });
 });

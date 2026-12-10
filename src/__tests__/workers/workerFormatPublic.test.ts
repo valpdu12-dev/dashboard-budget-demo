@@ -55,16 +55,16 @@ describe("worker — import du classeur modèle", () => {
   it("rend un rapport sans rejet ni avertissement", () => {
     const r = res.rapport as RapportImport;
     expect(r.anomalies).toEqual([]);
-    // Les compteurs portent sur TOUTES les feuilles : 1 053 transactions
+    // Les compteurs portent sur TOUTES les feuilles : 1 067 transactions
     // (celles de la démonstration, F6) + 60 bulletins.
-    expect(r.transactions).toHaveLength(1053);
+    expect(r.transactions).toHaveLength(1067);
     expect(r.paie).toHaveLength(60);
-    expect(r.compteurs.acceptees).toBe(1113);
+    expect(r.compteurs.acceptees).toBe(1127);
   });
 
   it("encode les transactions au format dictionnaire attendu par le dashboard", () => {
     const t = res.transactions as { s: string[]; t: unknown[][]; fields: string[] };
-    expect(t.t).toHaveLength(1053);
+    expect(t.t).toHaveLength(1067);
     expect(t.fields).toContain("montant");
     expect(t.s.length).toBeGreaterThan(0);
   });
@@ -78,7 +78,7 @@ describe("worker — import du classeur modèle", () => {
 
   it("produit un rapport de validation cohérent avec les données lues", () => {
     const v = res.validation as { nbTransactions: number; dateMin: string; dateMax: string };
-    expect(v.nbTransactions).toBe(1053);
+    expect(v.nbTransactions).toBe(1067);
     expect(v.dateMin).toBe("2024-09-01");
     expect(v.dateMax).toBe("2026-09-15");
   });

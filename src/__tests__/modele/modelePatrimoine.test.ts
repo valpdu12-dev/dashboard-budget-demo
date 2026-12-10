@@ -8,7 +8,7 @@
 //   - la feuille, sa place, ses en-têtes, leurs notes, ses règles de saisie ;
 //   - que le lecteur D-1 (`lireClasseurPublic`) la relit SANS UNE ALERTE, avec
 //     des compteurs calculés à la main, à trois dates « aujourd'hui » fixées ;
-//   - que le reste du rapport ne change pas (1 053 transactions, 60 bulletins) ;
+//   - que le reste du rapport ne change pas (1 067 transactions, 60 bulletins) ;
 //   - le Lisez-moi.
 // Et il sait échouer.
 //
@@ -173,11 +173,11 @@ describe("le lecteur D-1 relit la feuille du modèle sans une alerte", () => {
     expect(totalDuMois(r, "2027-12")).toBe(49245);
   });
 
-  it("le reste du rapport ne change pas : 1 053 transactions, 60 bulletins, 1 113 acceptées", () => {
+  it("le reste du rapport ne change pas : 1 067 transactions, 60 bulletins, 1 127 acceptées", () => {
     const r = lire("2026-10-28");
-    expect(r.transactions).toHaveLength(1053);
+    expect(r.transactions).toHaveLength(1067);
     expect(r.paie).toHaveLength(60);
-    expect(r.compteurs.acceptees).toBe(1113);
+    expect(r.compteurs.acceptees).toBe(1127);
   });
 });
 

@@ -74,8 +74,8 @@ describe("le jeu « Démo » publié", () => {
   ) as RawTransactionsJSON;
   const tx = decodeTransactions(brut);
 
-  it("propose 32 enseignes", () => {
-    expect(construireOptions(tx, "cat3")).toHaveLength(32);
+  it("propose 36 enseignes (32, puis 4 pour « Travail » le 10/12/2026)", () => {
+    expect(construireOptions(tx, "cat3")).toHaveLength(36);
   });
 
   it("propose les 6 événements inventés (scénario A), environ 10 % des lignes", () => {

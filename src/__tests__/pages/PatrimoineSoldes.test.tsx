@@ -11,7 +11,7 @@
 //   → KPI 3 : 2 575,40 + 1 910 = 4 485,40 ; 4 485,40 ÷ 66 440,85 = 6,75 % → « 6,8 % »
 //   → KPI 4 : 66 440,85 − 55 833,53 (déc. 2025) = +10 607,32 ; ÷ 55 833,53 = 19,0 %
 //   → KPI 5 : 10 607,32 ÷ 8 variations (janv. → août) = +1 325,92
-//   → KPI 6 : 4 485,40 ÷ 2 976,99 €/mois = 1,507 → « 1,5 mois » (8 mois)
+//   → KPI 6 : 4 485,40 ÷ 3 009,24 €/mois = 1,491 → « 1,5 mois » (8 mois)
 //   Sans immobilier : 66 440,85 − 30 345,45 = 36 095,40 ;
 //     déc. 2025 55 833,53 − 25 028,13 = 30 805,40 → +5 290 ;
 //     juil. 65 047,69 − 29 677,29 = 35 370,40 → +725.
@@ -98,7 +98,7 @@ describe("Page Patrimoine (soldes) — KPI du profil Démo", () => {
     charger();
     render(<PatrimoineSoldes />);
     expect(kpis().getByText("1,5 mois")).toBeInTheDocument();
-    expect(kpis().getByText(`dépenses moy. ${fmt(2976.99)}/mois (8 mois)`)).toBeInTheDocument();
+    expect(kpis().getByText(`dépenses moy. ${fmt(3009.24)}/mois (8 mois)`)).toBeInTheDocument();
   });
 
   it("KPI 6 sans transaction : tiret et explication", () => {

@@ -54,6 +54,12 @@
     "updated_at": "2026-09-15T09:00:00.000Z"
   },
   {
+    "cat2": "Travail",
+    "target": 40,
+    "active": true,
+    "updated_at": "2026-09-15T09:00:00.000Z"
+  },
+  {
     "cat2": "Banque",
     "target": null,
     "active": false,

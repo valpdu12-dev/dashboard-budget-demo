@@ -259,6 +259,18 @@
         "classeParDefaut": "Dépense Courante"
       },
       {
+        "libelle": "Formation",
+        "cle": "formation",
+        "natures": [],
+        "classeParDefaut": "Dépense Courante"
+      },
+      {
+        "libelle": "Fournitures",
+        "cle": "fournitures",
+        "natures": [],
+        "classeParDefaut": "Dépense Courante"
+      },
+      {
         "libelle": "Frais Bancaires",
         "cle": "frais bancaires",
         "natures": [],
@@ -311,6 +323,12 @@
         "cle": "vetement courant",
         "natures": [],
         "classeParDefaut": "Dépense Courante"
+      },
+      {
+        "libelle": "Vêtement Professionnels",
+        "cle": "vetement professionnels",
+        "natures": [],
+        "classeParDefaut": "Dépense Occasionnelle"
       }
     ],
     "categories": [
@@ -368,6 +386,11 @@
         "libelle": "Transport",
         "cle": "transport",
         "couleur": "#f39c12"
+      },
+      {
+        "libelle": "Travail",
+        "cle": "travail",
+        "couleur": "#8d6e63"
       }
     ],
     "employeurs": [],

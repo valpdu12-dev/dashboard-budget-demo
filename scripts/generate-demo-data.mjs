@@ -389,6 +389,38 @@ for (const mk of MOIS_TX) {
   }
 }
 
+// ── Travail : une passe qui ne tire AUCUN nombre au hasard ─────────────
+//
+// Ajoutée après la boucle, comme les événements (§ 8 bis) : la suite aléatoire
+// ne bouge pas, et toutes les lignes tirées plus haut restent identiques.
+// Trois types : des fournitures et des cours (Dépense Courante), des vêtements
+// de travail (Dépense Occasionnelle). Tout sur le compte principal.
+const LIGNES_TRAVAIL = [
+  // date, type, montant, classe, enseigne, libellé
+  ["2024-10-07", "Fournitures", 18.4, "Dépense Courante", "Papeterie", "Fournitures de bureau"],
+  ["2024-11-20", "Formation", 49, "Dépense Courante", "Plateforme de cours", "Cours en ligne"],
+  ["2025-01-13", "Fournitures", 24.9, "Dépense Courante", "Papeterie", "Fournitures de bureau"],
+  ["2025-01-22", "Vêtement Professionnels", 74.9, "Dépense Occasionnelle", "Vêtements de travail", "Tenue de travail"],
+  ["2025-03-18", "Formation", 89, "Dépense Courante", "Plateforme de cours", "Cours en ligne"],
+  ["2025-04-09", "Fournitures", 12.6, "Dépense Courante", "Papeterie", "Fournitures de bureau"],
+  ["2025-09-03", "Fournitures", 31.5, "Dépense Courante", "Papeterie", "Fournitures de bureau"],
+  ["2025-10-14", "Formation", 240, "Dépense Courante", "Organisme de formation", "Certification"],
+  ["2026-01-15", "Fournitures", 16.8, "Dépense Courante", "Papeterie", "Fournitures de bureau"],
+  ["2026-04-08", "Formation", 120, "Dépense Courante", "Organisme de formation", "Formation courte"],
+  ["2026-05-11", "Fournitures", 22.3, "Dépense Courante", "Papeterie", "Fournitures de bureau"],
+  ["2026-06-10", "Vêtement Professionnels", 59.9, "Dépense Occasionnelle", "Vêtements de travail", "Tenue de travail"],
+  ["2026-08-20", "Formation", 39, "Dépense Courante", "Plateforme de cours", "Cours en ligne"],
+  ["2026-09-04", "Fournitures", 27.9, "Dépense Courante", "Papeterie", "Fournitures de bureau"],
+];
+const FIN_DES_TRANSACTIONS = `${TX_DERNIER_MOIS}-${String(TX_DERNIER_JOUR).padStart(2, "0")}`;
+for (const [date, type, montant, cat1, cat3, label] of LIGNES_TRAVAIL) {
+  const mk = date.slice(0, 7);
+  if (mk === MOIS_SANS_DEPENSE || MOIS_INCOMPLETS.has(mk) || date > FIN_DES_TRANSACTIONS || mk < TX_PREMIER_MOIS) {
+    throw new Error(`Travail : la ligne du ${date} tombe hors des mois où la démo a des dépenses.`);
+  }
+  tx({ compte: COMPTE_PRINCIPAL, type, date, montant, cat1, cat2: "Travail", cat3, ville: "Villebourg", dc: "Débit", label });
+}
+
 transactions.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -693,6 +725,7 @@ function parametrageDemo() {
       categorie("Loisir", "#27ae60"),
       categorie("Santé", "#00cec9"),
       categorie("Transport", "#f39c12"),
+      categorie("Travail", "#8d6e63"),
     ],
     employeurs: [],
     // Le compte qui reçoit les sorties d'épargne (D2). Sans lui, elles ne
@@ -758,6 +791,7 @@ const budgets = [
   { cat2: "Assurances", target: 110, active: true },
   { cat2: "Autre", target: 200, active: true },
   { cat2: "Impots", target: 212, active: true },
+  { cat2: "Travail", target: 40, active: true },
   { cat2: "Banque", target: null, active: false },
   { cat2: "Comptes Bancaires", target: null, active: false },
 ].map((b) => ({ ...b, updated_at: `${CONSULTE_LE}T09:00:00.000Z` }));

@@ -146,7 +146,7 @@ describe("le classeur modèle publié montre le mécanisme (lot F.5)", () => {
   const r = lireClasseurPublic(XLSX.read(octetsModele(), { type: "array", cellDates: false }));
 
   it("chaque ligne porte un Montant brut, et le taux est appliqué par l'outil", () => {
-    expect(r.transactions.length).toBe(1053);
+    expect(r.transactions.length).toBe(1067);
     expect(r.transactions.every((t) => t.estBrut)).toBe(true);
   });
 

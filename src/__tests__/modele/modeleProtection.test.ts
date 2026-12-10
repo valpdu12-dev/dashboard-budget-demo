@@ -98,7 +98,7 @@ describe("le verrou du modèle publié (lot H.5)", () => {
   it("l'application relit le modèle protégé sans une alerte", () => {
     const rapport = lireClasseurPublic(XLSX.read(octets, { type: "array", cellDates: false }));
     expect(rapport.anomalies).toEqual([]);
-    expect(rapport.transactions).toHaveLength(1053);
+    expect(rapport.transactions).toHaveLength(1067);
   });
 
   describe("sait échouer", () => {
