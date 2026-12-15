@@ -181,7 +181,8 @@ Le **solde** de chaque compte en fin de mois : une ligne par compte et par
 mois. Colonnes : `Ordre` (facultatif, l'ordre d'affichage), `Transaction` (le
 nom du compte), `Epargne/Liquidité` (à choisir dans la liste : `Epargne`,
 `Liquidité` ou `Immobilier`), `Banque`, `Date` (fin de mois, ex. 31/03/2026) et
-`Montant` (le solde, négatif possible).
+`Montant` (le solde, négatif possible). Une septième colonne est facultative :
+`Catégorie` (voir plus bas).
 
 - **Montant vide = pas encore saisi.** La ligne attend ; elle ne compte jamais
   pour 0.
@@ -193,6 +194,14 @@ nom du compte), `Epargne/Liquidité` (à choisir dans la liste : `Epargne`,
   à 0.
 - « 1 234,56 » tapé en texte est lu. « mille » ne l'est pas : la ligne est
   écartée, et l'aperçu d'import vous le dit.
+- **`Catégorie`, pour séparer votre épargne** (facultative, depuis la v2.4).
+  Sur un compte d'épargne, choisissez dans la liste : `PER`, `Assurance vie`,
+  `Bourse (CTO, PEA)`, `Livret d'épargne` ou `Autre épargne`. Le graphique
+  « Par nature » montre alors chaque catégorie, puis Liquidité et Immobilier.
+  Une case vide = `Autre épargne`. Une catégorie ne change pas d'un mois à
+  l'autre : remplissez-la une fois, ou chaque mois, pareil. Sans cette
+  colonne, le graphique montre « Épargne », comme avant. Les chiffres du haut
+  de la page ne changent pas.
 
 Cette feuille ne bloque **jamais** l'import : un problème y est un simple
 avertissement. **Sans cette feuille, le sous-onglet Patrimoine n'apparaît

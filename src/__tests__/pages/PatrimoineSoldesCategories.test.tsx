@@ -1,7 +1,7 @@
 // ── Page Patrimoine (soldes), v2.4 : les catégories de l'épargne ──────────
 //
-// Profil Démo (public/data/patrimoine.json), catégories ajoutées comme le
-// lecteur les pose. Août 2026 (dernier mois complet) :
+// Profil Démo (public/data/patrimoine.json), qui porte les catégories. Le
+// même jeu sans elles = un fichier sans la colonne. Août 2026 (dernier mois complet) :
 //   PER : Retraite Banque C 4 300 ; Assurance vie : Assurance-vie Banque B 6 920 ;
 //   Bourse (CTO, PEA) : Banque B - Compte titres 2 840 ;
 //   Livret d'épargne : Banque A - Livret 9 450 + Banque C - Livret 8 100 = 17 550 ;
@@ -16,7 +16,7 @@ import PatrimoineSoldes from "@/pages/PatrimoineSoldes";
 import { useDataStore } from "@/stores/useDataStore";
 import { decodeTransactions } from "@/utils/decode";
 import { fmt as fmtBrut } from "@/utils/formatters";
-import type { CategorieEpargne, PatrimoineLu } from "@/services/lectureClasseur";
+import type { PatrimoineLu } from "@/services/lectureClasseur";
 import type { Config, RawTransactionsJSON, SalaryData } from "@/types";
 import { resetAllStores } from "../helpers/storeReset";
 
@@ -27,18 +27,15 @@ const TX = decodeTransactions(lire<RawTransactionsJSON>("transactions.json"));
 const CONFIG = lire<Config>("config.json");
 const SALAIRE = lire<SalaryData>("salary.json");
 
-const CATEGORIES: Record<string, CategorieEpargne> = {
-  "Retraite Banque C": "PER",
-  "Assurance-vie Banque B": "Assurance vie",
-  "Banque B - Compte titres": "Bourse (CTO, PEA)",
-  "Banque A - Livret": "Livret d'épargne",
-  "Banque C - Livret": "Livret d'épargne",
-};
-
-const AVEC_CATEGORIES: PatrimoineLu = {
+const AVEC_CATEGORIES: PatrimoineLu = PATRIMOINE;
+/** Le même jeu, lu d'un fichier sans la colonne « Catégorie ». */
+const SANS_CATEGORIE: PatrimoineLu = {
   ...PATRIMOINE,
-  releves: PATRIMOINE.releves.map((r) =>
-    r.nature === "Epargne" ? { ...r, categorie: CATEGORIES[r.compte] ?? "Autre épargne" } : r),
+  releves: PATRIMOINE.releves.map((r) => {
+    const x = { ...r };
+    delete x.categorie;
+    return x;
+  }),
 };
 
 function charger(patrimoine: PatrimoineLu) {
@@ -64,8 +61,12 @@ describe("Par nature, avec catégories", () => {
     ]);
   });
 
+  it("le jeu de la démo porte bien des catégories", () => {
+    expect(PATRIMOINE.releves.some((r) => r.categorie)).toBe(true);
+  });
+
   it("sans catégorie : Épargne, Liquidité, Immobilier, comme avant", () => {
-    charger(PATRIMOINE);
+    charger(SANS_CATEGORIE);
     render(<PatrimoineSoldes />);
     parNature();
     expect(legende().getAllByRole("button").map((b) => b.textContent)).toEqual(["Épargne", "Liquidité", "Immobilier"]);
@@ -73,7 +74,7 @@ describe("Par nature, avec catégories", () => {
   });
 
   it("les 6 KPI sont les mêmes avec ou sans catégories", () => {
-    charger(PATRIMOINE);
+    charger(SANS_CATEGORIE);
     render(<PatrimoineSoldes />);
     const sans = screen.getByTestId("kpis-patrimoine").textContent;
     cleanup();

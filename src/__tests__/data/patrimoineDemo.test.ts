@@ -19,6 +19,10 @@
 //     6   | Retraite Banque C               | Epargne    |   24    | 2 000 + 100 × k
 //     7   | Appartement - capital remboursé | Immobilier |   24    | capital remboursé du prêt de la démo
 //
+//   Catégories (format 2.4) : les deux livrets = Livret d'épargne, le compte
+//   titres = Bourse (CTO, PEA), l'assurance-vie = Assurance vie, la retraite =
+//   PER. Sur les relevés d'épargne seulement, la même chaque mois.
+//
 //   Relevés gardés : 6 × 24 + 23 + 17 = 184.
 //   Pas encore saisis : septembre 2026 pour les 7 comptes ordinaires + l'oubli = 8.
 //   Futurs : l'appartement, prérempli de septembre 2026 à décembre 2027 = 16.
@@ -63,7 +67,9 @@ describe("patrimoine.json — la forme du rapport du lecteur D-1", () => {
 
   it("chaque relevé a exactement les champs du lecteur, dans son ordre", () => {
     for (const r of releves) {
-      expect(Object.keys(r)).toEqual(["ordre", "compte", "nature", "banque", "mk", "date", "montant"]);
+      const champs = ["ordre", "compte", "nature", "banque", "mk", "date", "montant"];
+      // Format 2.4 : la catégorie, en dernier, sur un relevé d'épargne seulement.
+      expect(Object.keys(r)).toEqual(r.nature === "Epargne" ? [...champs, "categorie"] : champs);
       expect(typeof r.ordre).toBe("number");
       expect(r.compte).not.toBe("");
       expect(r.banque).not.toBe("");
@@ -83,8 +89,8 @@ describe("patrimoine.json — la forme du rapport du lecteur D-1", () => {
       ["03/01/2026", "Banque A - Courant", "Virement extérieur", 1000, "Crédit"],
     ]), "Transactions");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
-      ["Ordre", "Transaction", "Epargne/Liquidité", "Banque", "Date", "Montant"],
-      ...releves.map((r) => [r.ordre, r.compte, r.nature, r.banque, serie(r.date), r.montant]),
+      ["Ordre", "Transaction", "Epargne/Liquidité", "Banque", "Date", "Montant", "Catégorie"],
+      ...releves.map((r) => [r.ordre, r.compte, r.nature, r.banque, serie(r.date), r.montant, r.categorie ?? ""]),
     ]), "Patrimoine");
     const relu = XLSX.read(XLSX.write(wb, { bookType: "xlsx", type: "array" }), { type: "array" });
     const rapport = lireClasseurPublic(relu, { aujourdhui: config.couverture!.fin });
@@ -100,6 +106,25 @@ describe("patrimoine.json — la forme du rapport du lecteur D-1", () => {
 describe("les règles du lecteur sont respectées", () => {
   it("trois natures seulement, et les trois sont présentes", () => {
     expect(new Set(releves.map((r) => r.nature))).toEqual(new Set(["Epargne", "Liquidité", "Immobilier"]));
+  });
+
+  it("une catégorie par compte d'épargne, la même chaque mois ; aucune ailleurs", () => {
+    const parCompte = new Map<string, Set<string>>();
+    for (const r of releves) {
+      if (r.nature !== "Epargne") {
+        expect(r.categorie, r.compte).toBeUndefined();
+        continue;
+      }
+      if (!parCompte.has(r.compte)) parCompte.set(r.compte, new Set());
+      parCompte.get(r.compte)!.add(String(r.categorie));
+    }
+    expect(Object.fromEntries([...parCompte].map(([c, s]) => [c, [...s]]))).toEqual({
+      "Banque A - Livret": ["Livret d'épargne"],
+      "Banque C - Livret": ["Livret d'épargne"],
+      "Banque B - Compte titres": ["Bourse (CTO, PEA)"],
+      "Assurance-vie Banque B": ["Assurance vie"],
+      "Retraite Banque C": ["PER"],
+    });
   });
 
   it("un seul relevé par compte et par mois", () => {

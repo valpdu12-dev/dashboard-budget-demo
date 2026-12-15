@@ -142,7 +142,10 @@ describe("légende de l'Évolution = filtre de la page", () => {
     charger();
     render(<PatrimoineSoldes />);
     fireEvent.click(screen.getByRole("button", { name: "Par nature" }));
-    expect(legende().getAllByRole("button").map((b) => b.textContent)).toEqual(["Épargne", "Liquidité", "Immobilier"]);
+    // Format 2.4 : la démo porte la catégorie de chaque compte d'épargne.
+    expect(legende().getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "PER", "Assurance vie", "Bourse (CTO, PEA)", "Livret d'épargne", "Liquidité", "Immobilier",
+    ]);
     fireEvent.click(legende().getByRole("button", { name: "Liquidité" }));
     expect(kpis().getByText("Total de la sélection")).toBeInTheDocument();
     // total = liquidités : 4 485,40 deux fois

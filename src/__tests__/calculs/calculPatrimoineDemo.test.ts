@@ -17,6 +17,9 @@
 //   Appartement - capital remboursé | Immobilier |  30 345,45         | 29 677,29  | 25 028,13
 //   Total                                        |  66 440,85         | 65 047,69  | 55 833,53
 //
+// Catégories (format 2.4) : les deux livrets = Livret d'épargne, le compte
+// titres = Bourse (CTO, PEA), l'assurance-vie = Assurance vie, la retraite = PER.
+//
 // Dépenses (KPI 6), janvier → août 2026, dépense nette sans les transferts
 // internes déclarés : 3 798,10 + 3 367,86 + 1 085,63 + 3 259,74 + 3 463,40
 // + 3 096,90 + 3 157,87 + 2 844,38 = 24 073,88 € sur 8 mois = 3 009,235
@@ -136,10 +139,16 @@ describe("profil Démo — graphiques", () => {
     ]);
   });
 
-  it("par nature : l'immobilier séparé de l'épargne", () => {
-    expect(res.natures).toEqual(["Epargne", "Liquidité", "Immobilier"]);
+  it("par nature : l'épargne en ses catégories, l'immobilier à part", () => {
+    expect(res.natures).toEqual(["PER", "Assurance vie", "Bourse (CTO, PEA)", "Livret d'épargne", "Liquidité", "Immobilier"]);
     const aout = res.serieParNature.find((l) => l.mk === "2026-08")!;
-    expect(aout["Epargne"]).toBe(31610);
+    expect(aout["PER"]).toBe(4300);
+    expect(aout["Assurance vie"]).toBe(6920);
+    expect(aout["Bourse (CTO, PEA)"]).toBe(2840);
+    expect(aout["Livret d'épargne"]).toBe(17550); // 9 450 + 8 100
+    // 4 300 + 6 920 + 2 840 + 17 550 = 31 610 = l'épargne placée
+    const categories = ["PER", "Assurance vie", "Bourse (CTO, PEA)", "Livret d'épargne"];
+    expect(categories.reduce((s, k) => s + Number(aout[k]), 0)).toBe(31610);
     expect(aout["Liquidité"]).toBe(4485.4);
     expect(aout["Immobilier"]).toBe(30345.45);
   });
@@ -175,7 +184,7 @@ describe("profil Démo — interrupteur « Inclure l'immobilier » coupé", () =
 
   it("l'immobilier disparaît des légendes, l'interrupteur reste affiché", () => {
     expect(res.banques).toEqual(["Banque A", "Banque B", "Banque C"]);
-    expect(res.natures).toEqual(["Epargne", "Liquidité"]);
+    expect(res.natures).toEqual(["PER", "Assurance vie", "Bourse (CTO, PEA)", "Livret d'épargne", "Liquidité"]);
     expect(res.aDeLImmobilier).toBe(true);
   });
 });

@@ -876,7 +876,11 @@ for (const t of transactions) {
 //   ③ un oubli de saisie : le livret de la banque A, vide en novembre 2025 ;
 //   ④ l'échéancier du prêt prérempli jusqu'en décembre 2027 : 16 lignes futures ;
 //   ⑤ un ordre décimal (4.1), comme dans un vrai classeur ;
-//   ⑥ septembre 2026 pas encore saisi pour les comptes ordinaires.
+//   ⑥ septembre 2026 pas encore saisi pour les comptes ordinaires ;
+//   ⑦ (format 2.4) une catégorie sur chaque compte d'épargne : PER, Assurance
+//     vie, Bourse (CTO, PEA), et deux livrets en Livret d'épargne. Comme le
+//     lecteur d'un fichier qui a la colonne « Catégorie » : sur les relevés
+//     d'épargne seulement, la même chaque mois.
 // Exemple : août 2026 = 66 440,85 € (liquidités 4 485,40 ; épargne 31 610 ;
 // immobilier 30 345,45).
 
@@ -909,15 +913,15 @@ const PAT_COMPTES = [
     depuis: PAT_PREMIER_MOIS, solde: (k) => 2350.4 + 45 * (k % 6) },
   { ordre: 2, compte: COMPTE_B_COURANT, nature: "Liquidité", banque: "Banque B",
     depuis: PAT_PREMIER_MOIS, solde: (k) => 1820 + 30 * (k % 4) },
-  { ordre: 3, compte: "Banque A - Livret", nature: "Epargne", banque: "Banque A",
+  { ordre: 3, compte: "Banque A - Livret", nature: "Epargne", banque: "Banque A", categorie: "Livret d'épargne",
     depuis: PAT_PREMIER_MOIS, oubli: PAT_MOIS_OUBLIE, solde: (k) => 6000 + 150 * k },
-  { ordre: 4, compte: "Banque C - Livret", nature: "Epargne", banque: "Banque C",
+  { ordre: 4, compte: "Banque C - Livret", nature: "Epargne", banque: "Banque C", categorie: "Livret d'épargne",
     depuis: PAT_PREMIER_MOIS, solde: (k) => 3500 + 200 * k },
-  { ordre: 4.1, compte: "Banque B - Compte titres", nature: "Epargne", banque: "Banque B",
+  { ordre: 4.1, compte: "Banque B - Compte titres", nature: "Epargne", banque: "Banque B", categorie: "Bourse (CTO, PEA)",
     depuis: PAT_PREMIER_MOIS, solde: (k) => 1000 + 80 * k },
-  { ordre: 5, compte: "Assurance-vie Banque B", nature: "Epargne", banque: "Banque B",
+  { ordre: 5, compte: "Assurance-vie Banque B", nature: "Epargne", banque: "Banque B", categorie: "Assurance vie",
     depuis: "2025-04", solde: (k) => 5000 + 120 * (k - 7) },
-  { ordre: 6, compte: "Retraite Banque C", nature: "Epargne", banque: "Banque C",
+  { ordre: 6, compte: "Retraite Banque C", nature: "Epargne", banque: "Banque C", categorie: "PER",
     depuis: PAT_PREMIER_MOIS, solde: (k) => 2000 + 100 * k },
   { ordre: 7, compte: "Appartement - capital remboursé", nature: "Immobilier", banque: "Immobilier",
     depuis: PAT_PREMIER_MOIS, jusqua: PAT_PRET_JUSQUA, prerempli: true,
@@ -949,6 +953,10 @@ for (const l of feuillePatrimoine) {
   if (!["Epargne", "Liquidité", "Immobilier"].includes(l.nature)) {
     throw new Error(`Patrimoine : nature « ${l.nature} » hors des trois natures du lecteur.`);
   }
+  // Format 2.4 : chaque compte d'épargne a sa catégorie, aucun autre n'en a.
+  if ((l.nature === "Epargne") !== Boolean(l.categorie)) {
+    throw new Error(`Patrimoine : catégorie de « ${l.compte} » (${l.nature}) : « ${l.categorie ?? ""} ».`);
+  }
   const mk = l.date.slice(0, 7);
   if (vusPatrimoine.has(`${l.compte}|${mk}`)) {
     throw new Error(`Patrimoine : deux soldes pour « ${l.compte} » en ${mk}.`);
@@ -957,6 +965,7 @@ for (const l of feuillePatrimoine) {
   relevesPatrimoine.push({
     ordre: l.ordre, compte: l.compte, nature: l.nature, banque: l.banque,
     mk, date: l.date, montant: l.montant,
+    ...(l.categorie ? { categorie: l.categorie } : {}),
   });
 }
 // Même tri que le lecteur : mois, puis ordre, puis nom (comparaison simple,

@@ -8,7 +8,7 @@
 // les sorties d'épargne. Sinon, la même sortie serait comptée deux fois.
 //
 // Ce test lit le modèle PUBLIÉ et vérifie :
-//   - la version du format écrite dans Paramètres (2.3) ;
+//   - la version du format écrite dans Paramètres (2.3, puis 2.4 avec la catégorie du Patrimoine) ;
 //   - la formule U de chaque ligne préparée, et sa valeur en cache, ligne
 //     par ligne, contre la règle de l'application ;
 //   - que « Sorties d'épargne du mois » compte TOUTES les sorties, par la
@@ -43,8 +43,8 @@ const estSortie = (type: string) =>
 const compteDe = (libelle: string) => P.comptes.find((c) => c.libelle === libelle);
 
 describe("la sortie d'épargne dans le modèle (format 2.3)", () => {
-  it("le modèle déclare la version 2.3", () => {
-    expect(reglage("Version du format")).toBe(2.3);
+  it("le modèle déclare la version 2.4 (2.3 au moins pour la sortie d'épargne)", () => {
+    expect(reglage("Version du format")).toBe(2.4);
   });
 
   it("chaque formule U ne garde le montant que hors d'un compte qui porte un solde", () => {

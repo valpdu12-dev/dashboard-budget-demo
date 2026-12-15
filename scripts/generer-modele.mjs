@@ -416,6 +416,8 @@ const LISEZ_MOI = [
   "  Montant vide = pas encore saisi : la ligne attend, elle ne compte jamais pour 0.",
   "  Seules les dates dépassées comptent : un échéancier de prêt rempli à l'avance reste de côté jusqu'à sa date.",
   "  Un compte clôturé : écrivez un dernier relevé à 0.",
+  "  Catégorie (facultative) : pour un compte d'épargne, PER, Assurance vie, Bourse (CTO, PEA), Livret d'épargne",
+  "  ou Autre épargne. Vide = Autre épargne. Elle ne change pas d'un mois à l'autre.",
   "  Sans cette feuille, le reste du fichier marche pareil.",
   "",
   "Ce qui est verrouillé",
@@ -622,13 +624,15 @@ valider(wsPaie, PAIE_PLAGE("B"), LISTE_TABLEAU(F, "V", P_EMPLOYEURS), "Employeur
 // ─────────────────────────────────────────────────────────────────────────
 //
 // Feuille FACULTATIVE, lue par `lirePatrimoine` (D-1) : colonnes trouvées par
-// leur NOM, une ligne = un compte à une date. Six colonnes, toutes à remplir.
+// leur NOM, une ligne = un compte à une date. Six colonnes à remplir, et une
+// septième facultative (format 2.4) : la `Catégorie` d'un compte d'épargne.
 // Pas de colonnes « Date dépassée », « Annee », « mois » (décision D-2) : le
 // lecteur les ignore, et `AUJOURDHUI()` changerait la valeur en cache d'un
 // jour à l'autre — le modèle ne serait plus refait à l'identique (F4).
 //
 // Les lignes d'exemple sont INVENTÉES et à dates FIXES (aucune horloge ici) :
-// 4 comptes de juin à août 2026 (la fin de la démonstration) ; septembre 2026
+// 4 comptes de juin à août 2026 (la fin de la démonstration), le livret et
+// l'assurance-vie avec leur catégorie ; septembre 2026
 // pas encore saisi (montant vide) ; l'immobilier prérempli jusqu'en décembre
 // 2027, pour montrer qu'une date pas encore passée reste de côté. Aucune ne
 // déclenche d'alerte à la relecture : `modelePatrimoine.test.ts` le vérifie,
@@ -636,8 +640,13 @@ valider(wsPaie, PAIE_PLAGE("B"), LISTE_TABLEAU(F, "V", P_EMPLOYEURS), "Employeur
 
 const wsPat = wb.addWorksheet("Patrimoine");
 const PAT_DERNIERE = 2001; // 2 000 relevés préparés (22 comptes × 7 ans ≈ 1 850)
-const PAT_COLONNES = ["Ordre", "Transaction", "Epargne/Liquidité", "Banque", "Date", "Montant"];
+const PAT_COLONNES = ["Ordre", "Transaction", "Epargne/Liquidité", "Banque", "Date", "Montant", "Catégorie"];
 const NATURES_PATRIMOINE = ["Epargne", "Liquidité", "Immobilier"];
+// Format 2.4 — même liste et même ordre que src/config/categoriesEpargne.ts
+// (`modelePatrimoine.test.ts` le vérifie). Une virgule dans « Bourse (CTO,
+// PEA) » : la liste Excel vient donc d'une plage (Référentiel, colonne N),
+// pas d'un texte « a,b,c ».
+const CATEGORIES_EPARGNE = ["PER", "Assurance vie", "Bourse (CTO, PEA)", "Livret d'épargne", "Autre épargne"];
 const NOTES_PATRIMOINE = {
   Ordre: "Facultatif. Le rang du compte dans les tableaux et graphiques. Ex. : 1, 2, 4.1.",
   Transaction: "Obligatoire. Le nom du compte, écrit pareil chaque mois. Ex. : Livret Banque A.",
@@ -645,6 +654,7 @@ const NOTES_PATRIMOINE = {
   Banque: "Obligatoire. L'établissement qui tient le compte. Ex. : Banque A. Pour un bien : Immobilier.",
   Date: "Obligatoire. La date du solde, en fin de mois. Ex. : 31/03/2026. Seules les dates dépassées comptent.",
   Montant: "Obligatoire. Le solde à cette date. Ex. : 1520,40. Négatif possible (découvert). Vide = pas encore saisi, jamais compté 0.",
+  Catégorie: "Facultatif. Pour un compte d'épargne seulement : PER, Assurance vie, Bourse (CTO, PEA), Livret d'épargne ou Autre épargne. Vide = Autre épargne. Ex. : Livret d'épargne pour un Livret A.",
 };
 PAT_COLONNES.forEach((_, i) => colonneSaisie(wsPat, i + 1));
 enTete(wsPat, PAT_COLONNES, PAT_COLONNES.map(() => BLEU));
@@ -656,8 +666,8 @@ const finDeMois = (mk) => {
 };
 const PAT_COMPTES = [
   { ordre: 1, compte: "Compte courant Banque A", nature: "Liquidité", banque: "Banque A", soldes: [1850, 2120.4, 1640.75] },
-  { ordre: 2, compte: "Livret Banque A", nature: "Epargne", banque: "Banque A", soldes: [6000, 6150, 6300] },
-  { ordre: 3, compte: "Assurance-vie Banque B", nature: "Epargne", banque: "Banque B", soldes: [12400, 12480.55, 12530.1] },
+  { ordre: 2, compte: "Livret Banque A", nature: "Epargne", banque: "Banque A", categorie: "Livret d'épargne", soldes: [6000, 6150, 6300] },
+  { ordre: 3, compte: "Assurance-vie Banque B", nature: "Epargne", banque: "Banque B", categorie: "Assurance vie", soldes: [12400, 12480.55, 12530.1] },
   { ordre: 4, compte: "Appartement - capital remboursé", nature: "Immobilier", banque: "Immobilier", soldes: [38000, 38620, 39245] },
 ];
 const PAT_MOIS_SAISIS = ["2026-06", "2026-07", "2026-08"];
@@ -682,14 +692,17 @@ function moisDecaleMk(mk, n) {
 if (relevesExemple.length > PAT_DERNIERE - 1) echouer(`${relevesExemple.length} relevés pour ${PAT_DERNIERE - 1} lignes.`);
 relevesExemple.forEach((l, i) => {
   if (!NATURES_PATRIMOINE.includes(l.nature)) echouer(`Patrimoine : nature « ${l.nature} » hors de la liste.`);
-  wsPat.getRow(i + 2).values = [l.ordre, l.compte, l.nature, l.banque, dateUTC(l.date), l.montant];
+  if (l.categorie && (l.nature !== "Epargne" || !CATEGORIES_EPARGNE.includes(l.categorie))) {
+    echouer(`Patrimoine : catégorie « ${l.categorie} » pour « ${l.compte} ».`);
+  }
+  wsPat.getRow(i + 2).values = [l.ordre, l.compte, l.nature, l.banque, dateUTC(l.date), l.montant, l.categorie ?? null];
 });
 for (let r = 2; r <= PAT_DERNIERE; r++) {
   wsPat.getRow(r).getCell(5).numFmt = DATE;
   wsPat.getRow(r).getCell(6).numFmt = EUROS;
 }
-[8, 34, 18, 16, 12, 14].forEach((w, i) => { wsPat.getColumn(i + 1).width = w; });
-legende(wsPat, 1, PAT_COLONNES.length + 2); // colonne G vide, légende en H–J
+[8, 34, 18, 16, 12, 14, 20].forEach((w, i) => { wsPat.getColumn(i + 1).width = w; });
+legende(wsPat, 1, PAT_COLONNES.length + 2); // colonne H vide, légende en I–K
 noterEnTetes(wsPat, 1, NOTES_PATRIMOINE);
 
 const PAT_PLAGE = (col) => `${col}2:${col}${PAT_DERNIERE}`;
@@ -701,6 +714,11 @@ valider(wsPat, PAT_PLAGE("E"), DATE_PLAUSIBLE, "Date",
   "Une date entre 2000 et 2099, en fin de mois, par exemple 31/03/2026.");
 valider(wsPat, PAT_PLAGE("F"), UN_NOMBRE, "Montant",
   "Un nombre, par exemple 1520,40. Négatif possible (découvert). Laissez vide si le solde n'est pas encore connu.");
+// Avertissement, pas arrêt (décision Q2) : le lecteur accepte une valeur hors
+// liste, la signale, et range le compte en « Autre épargne ».
+valider(wsPat, PAT_PLAGE("G"), LISTE("ListeCategoriesEpargne"), "Catégorie",
+  "Choisissez PER, Assurance vie, Bourse (CTO, PEA), Livret d'épargne ou Autre épargne, ou laissez vide. " +
+  "Seulement pour un compte d'épargne.", "warning");
 
 // ─────────────────────────────────────────────────────────────────────────
 // 4.4 Paramètres — cinq tableaux côte à côte, séparés par une colonne vide
@@ -723,7 +741,7 @@ const sorties = libelleDe.get(P.compteCreditSortiesEpargne) ?? "";
 const pret = config.pret;
 const PARAMS = [
   ["Paramètre", "Valeur"],
-  ["Version du format", 2.3],
+  ["Version du format", 2.4],
   ["Début de relevé", dateUTC(config.couverture.debut), DATE],
   ["Fin de relevé", dateUTC(config.couverture.fin), DATE],
   ["Compte crédité par les sorties d'épargne", sorties],
@@ -932,17 +950,24 @@ wsRef.getCell("M1").font = ENTETE;
 wsRef.getCell("M1").fill = GRIS;
 LISTE_NATURES.forEach((n, i) => { wsRef.getCell(i + 2, 13).value = n; });
 wsRef.getColumn(13).width = 36;
+// Format 2.4 — colonne N : les catégories proposées dans Patrimoine.
+wsRef.getCell("N1").value = "Catégories d'épargne (liste)";
+wsRef.getCell("N1").font = ENTETE;
+wsRef.getCell("N1").fill = GRIS;
+CATEGORIES_EPARGNE.forEach((c, i) => { wsRef.getCell(i + 2, 14).value = c; });
+wsRef.getColumn(14).width = 26;
 
 [
   "La colonne A liste les mois proposés en tête de la feuille Visualisation.",
   "Elle part du premier mois de vos transactions. Rien à saisir ici.",
   "La colonne B liste les mois proposés dans Paie : 10 ans, jusqu'à la Fin de relevé (Paramètres).",
   "La colonne M liste les natures proposées dans Paramètres, seules ou par deux.",
+  "La colonne N liste les catégories d'épargne proposées dans Patrimoine.",
   "Les types (sens, classe, catégorie) se déclarent dans Paramètres, en une seule table.",
 ].forEach((t, i) => { wsRef.getCell(i + 2, 3).value = t; });
 // H.3 — ce texte devient l'encadré de la feuille, du même bleu que ceux de
 // Paramètres. Référentiel n'est pas lu par l'application.
-for (let r = 1; r <= 6; r++) wsRef.getCell(r, 3).fill = BANDEAU;
+for (let r = 1; r <= 7; r++) wsRef.getCell(r, 3).fill = BANDEAU;
 wsRef.getCell("C1").value = "Ce que fait cette feuille — rien à remplir ici";
 wsRef.getColumn(1).width = 16;
 wsRef.getColumn(2).width = 20;
@@ -957,6 +982,7 @@ wb.definedNames.add(`${F}!$D$${PL(0)}:$D$${PL(P_COMPTES - 1)}`, "ListeComptes");
 wb.definedNames.add(`${F}!$M$${PL(0)}:$M$${PL(P_TYPES - 1)}`, "ListeTypes");
 wb.definedNames.add(`'Référentiel'!$B$2:$B$${NB_MOIS_PAIE + 1}`, "ListeMoisPaie");
 wb.definedNames.add(`'Référentiel'!$M$2:$M$${LISTE_NATURES.length + 1}`, "ListeNatures");
+wb.definedNames.add(`'Référentiel'!$N$2:$N$${CATEGORIES_EPARGNE.length + 1}`, "ListeCategoriesEpargne");
 wb.definedNames.add(`'Référentiel'!$A$2:$A$${NB_MOIS + 1}`, "ListeMois");
 wb.definedNames.add(`${F}!$B$${ligneParam("Fin de relevé")}`, "FinReleve");
 wb.definedNames.add(`${F}!$B$${ligneParam("Compte crédité par les sorties d'épargne")}`, "CompteSorties");
@@ -1551,7 +1577,7 @@ wsPaie.autoFilter = `A1:F${PAIE_DERNIERE}`;
 // Patrimoine D-2 — filtre oui, tri non : le tri n'est permis que dans
 // Transactions et Paie (`modeleProtection.test.ts`). La colonne Ordre range
 // déjà les comptes.
-wsPat.autoFilter = `A1:F${PAT_DERNIERE}`;
+wsPat.autoFilter = `A1:G${PAT_DERNIERE}`;
 for (const [ws, n] of [[wsTx, SAISIES.length], [wsPaie, 6]]) {
   for (let col = 1; col <= n; col++) ws.getRow(1).getCell(col).protection = OUVERT;
 }

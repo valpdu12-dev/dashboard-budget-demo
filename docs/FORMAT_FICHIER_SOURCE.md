@@ -274,7 +274,8 @@ format, lui, continue de les alimenter.
 
 ## 4 bis. Feuille `Patrimoine`
 
-*Ajoutée en v2.3 (Patrimoine D-1 et D-2, plan 33). Facultative.*
+*Ajoutée en v2.3 (Patrimoine D-1 et D-2, plan 33). Facultative. Colonne
+`Catégorie` ajoutée en v2.4.*
 
 Le **solde** de chaque compte, en fin de mois : **une ligne = un compte à une
 date**. Ce n'est pas un mouvement : c'est ce que le relevé affiche ce jour-là.
@@ -287,6 +288,7 @@ date**. Ce n'est pas un mouvement : c'est ce que le relevé affiche ce jour-là.
 | `Banque` | **oui** (la colonne) | L'établissement. Pour un bien : `Immobilier` |
 | `Date` | **oui** | La date du solde, en fin de mois. Seul le mois est retenu : 01/06 et 30/06 = juin |
 | `Montant` | **oui** | Le solde. Négatif possible (découvert) |
+| `Catégorie` | non — **v2.4** | Pour un compte d'épargne : `PER`, `Assurance vie`, `Bourse (CTO, PEA)`, `Livret d'épargne` ou `Autre épargne` (casse et accents libres). Vide = `Autre épargne` |
 
 **L'en-tête est cherché**, contrairement aux autres feuilles : c'est la
 première des **50 premières lignes** qui porte `Transaction` et `Montant`. Un
@@ -315,6 +317,28 @@ solde daté du 31/10/2026 n'est pas pris ; il l'est à partir du 01/11/2026.
 **Un relevé par compte et par mois.** Deux soldes pour le même compte le même
 mois : le plus récent est gardé, avec un avertissement qui cite les deux
 lignes. Un **compte clôturé** : écrivez un dernier relevé à 0.
+
+**La `Catégorie` (v2.4) précise l'épargne, rien d'autre.** La colonne
+`Epargne/Liquidité` ne change pas : la catégorie n'a de sens que sur une
+ligne `Epargne`. Elle tient au **compte**, pas au mois :
+
+- avec la colonne, une case vide = `Autre épargne` ; une case vide ne
+  contredit pas une case remplie du même compte ;
+- deux catégories différentes pour un même compte : la plus récente (date la
+  plus grande) est gardée, avec **un avertissement** ;
+- une catégorie inconnue : **un avertissement**, la valeur est ignorée, le
+  compte reste compté (en `Autre épargne` s'il n'a pas d'autre catégorie) ;
+- une catégorie sur une ligne `Liquidité` ou `Immobilier` : ignorée, avec
+  **un avertissement**.
+
+Un avertissement par compte et par cas, jamais un par ligne. Aucune ligne
+n'est écartée pour sa catégorie : les compteurs et les montants ne changent
+pas. Sans la colonne, tout se lit comme en v2.3. Dans l'outil, le graphique
+« Par nature » montre les catégories dans cet ordre : `PER`, `Assurance vie`,
+`Bourse (CTO, PEA)`, `Livret d'épargne`, `Autre épargne`, puis `Liquidité`,
+puis `Immobilier` (sans la colonne : `Épargne`, `Liquidité`, `Immobilier`). Les
+chiffres clés (total, épargne placée, liquidités…) ne regardent que la nature :
+ils ne changent pas.
 
 **Rien ne bloque l'import.** Tout problème de cette feuille est un
 **avertissement** nommé (feuille, ligne, colonne) : nature inconnue, date ou
@@ -360,7 +384,7 @@ En-têtes : `Paramètre` et `Valeur`.
 
 | Paramètre | Valeur attendue | Obligatoire |
 |---|---|---|
-| `Version du format` | `1`, `2`, `2.1`, `2.2` ou `2.3` | non — absent = lu comme une v1 |
+| `Version du format` | `1`, `2`, `2.1`, `2.2`, `2.3` ou `2.4` | non — absent = lu comme une v1 |
 | `Compte crédité par les sorties d'épargne` | nom d'un compte | non — **v2** |
 | `Début de relevé` | date | non |
 | `Fin de relevé` | date | non |
@@ -670,3 +694,4 @@ un échec constaté, jamais.
 | **v2.2** | **24–25/09/2026** | **Lot F.** `Prêt — date de début` **obligatoire** pour la forme « taux », `première échéance` en synonyme ; échéancier calculé depuis cette date, et contrôlé par les transactions (§5.1). Ligne prévisionnelle échue comptée jusqu'à la `Fin de relevé` (§3.5). `Montant` et `Montant brut` remplis : comparés (§3.4). Un crédit sur un type de dépense est un remboursement (§3.3). Un type de sortie d'épargne déclaré comme compte : ligne ignorée, et dit (§5.6). Un fichier v2.1 se lit sans être retouché, sauf une forme « taux » sans date, désormais refusée. |
 | **v2.3** | **28/10/2026** | **Patrimoine D-1 / D-2.** Nouvelle feuille facultative **`Patrimoine`** (§4 bis) : un solde par compte et par mois, nature `Epargne`, `Liquidité` ou `Immobilier`. En-tête cherché dans les 50 premières lignes. « Date dépassée » jugée sur la date du jour — seule exception à la règle « jamais l'horloge ». Montant en texte lu comme dans `Transactions`. Tout problème est un avertissement : la feuille ne bloque jamais l'import. Le modèle porte la feuille, avec des lignes d'exemple. Un fichier v2.2 se lit sans être retouché et donne les mêmes chiffres. |
 | **v2.3 (suite)** | **03/12/2026** | **La sortie d'épargne sur le compte qui reçoit l'argent** (§5.1). Une sortie posée sur un compte qui **porte un solde** crédite ce compte, une seule fois ; le `Compte crédité par les sorties d'épargne` ne reçoit plus que les sorties posées sur un compte sans solde ou non déclaré. Modèle : colonne `Sortie d'épargne` (U) à `0` sur un compte qui porte un solde ; « Sorties d'épargne du mois » (Visualisation) compte toutes les sorties par la nature du type. Le modèle écrit désormais `Version du format` = `2.3` (la feuille `Patrimoine` du 28/10 n'avait pas changé ce nombre). Aucune colonne détournée : un fichier v2.2 se lit sans être retouché, et ses sorties posées sur un compte sans solde donnent les mêmes chiffres. |
+| **v2.4** | **15/12/2026** | **La catégorie de l'épargne** (§4 bis). Colonne facultative **`Catégorie`** dans `Patrimoine` : `PER`, `Assurance vie`, `Bourse (CTO, PEA)`, `Livret d'épargne` ou `Autre épargne`, pour un compte d'épargne. Une par compte ; case vide = `Autre épargne` ; valeur inconnue, deux valeurs pour un compte, ou catégorie hors épargne = un avertissement, jamais une ligne écartée. « Par nature » montre les catégories ; les chiffres clés ne changent pas. Modèle : colonne `Catégorie` (G) en liste, légende en I–K, `Version du format` = `2.4`. Aucune colonne détournée : un fichier v2.3 se lit sans être retouché et donne les mêmes chiffres. |
