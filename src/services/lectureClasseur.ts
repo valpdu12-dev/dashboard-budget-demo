@@ -13,6 +13,9 @@
 import * as XLSX from "xlsx";
 import { CLASSES as CLASSES_VOCABULAIRE } from "@/config/vocabulaire";
 import {
+  CATEGORIES_EPARGNE, CATEGORIE_PAR_DEFAUT, type CategorieEpargne,
+} from "@/config/categoriesEpargne";
+import {
   normaliserCle,
   nettoyerTexte,
   lireDate,
@@ -78,6 +81,9 @@ export interface PaieLue {
 /** Colonne « Epargne/Liquidité » de la feuille `Patrimoine`. */
 export type NaturePatrimoine = "Epargne" | "Liquidité" | "Immobilier";
 
+/** v2.4 — colonne facultative « Catégorie » (voir `config/categoriesEpargne`). */
+export type { CategorieEpargne };
+
 /** Le solde d'un compte à une fin de mois : une ligne gardée. */
 export interface ReleveSoldeLu {
   /** Colonne « Ordre » (1, 2… 4.1) : ordre d'affichage. `null` si absente. */
@@ -93,6 +99,13 @@ export interface ReleveSoldeLu {
   date: string;
   /** Le solde, au centime. Peut être négatif (découvert). */
   montant: number;
+  /**
+   * v2.4 — la catégorie du compte, sur ses relevés d'ÉPARGNE seulement. Une
+   * par compte : la même sur tous ses relevés. La clé n'existe pas quand la
+   * feuille n'a pas la colonne « Catégorie » (fichier v2.3), ni sur un relevé
+   * de liquidité ou d'immobilier.
+   */
+  categorie?: CategorieEpargne;
 }
 
 /**
@@ -251,9 +264,11 @@ const COLONNES_PATRIMOINE = {
   banque: "Banque",
   date: "Date",
   montant: "Montant",
+  // v2.4 — facultative : sans elle, la feuille se lit comme en v2.3.
+  categorie: "Catégorie",
 } as const;
 
-/** « Ordre » est facultatif : il ne sert qu'à l'ordre d'affichage. */
+/** Facultatifs : « Ordre » (ordre d'affichage) et « Catégorie » (v2.4). */
 const OBLIGATOIRES_PATRIMOINE = ["compte", "nature", "banque", "date", "montant"] as const;
 
 /** La ligne d'en-tête est cherchée dans ces premières lignes. */
@@ -264,6 +279,15 @@ const NATURES_PATRIMOINE = new Map<string, NaturePatrimoine>([
   ["liquidite", "Liquidité"],
   ["immobilier", "Immobilier"],
 ]);
+
+/** Clé de comparaison d'une catégorie : casse, accents et apostrophe courbe libres. */
+function cleCategorie(v: unknown): string {
+  return normaliserCle(v).replace(/[\u2018\u2019]/g, "'");
+}
+
+const CATEGORIES_PAR_CLE = new Map<string, CategorieEpargne>(
+  CATEGORIES_EPARGNE.map((c) => [cleCategorie(c), c]),
+);
 
 // ─────────────────────────────────────────────────────────────────────────
 // RECONNAISSANCE DES FEUILLES
@@ -1161,6 +1185,88 @@ function aujourdhuiLocal(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** Un relevé gardé, avec sa ligne et le texte brut de sa « Catégorie ». */
+interface ReleveEnCours {
+  releve: ReleveSoldeLu;
+  ligne: number;
+  brutCategorie: string;
+}
+
+/**
+ * v2.4 — donne à chaque compte d'épargne SA catégorie, la même sur tous ses
+ * relevés. Ne sert que si la feuille a la colonne « Catégorie ».
+ *
+ * Règles (une catégorie ne change pas d'un mois à l'autre) :
+ *   - une case vide ne dit rien : elle ne contredit pas les autres lignes ;
+ *   - aucune valeur reconnue : « Autre épargne » ;
+ *   - deux valeurs reconnues différentes : la plus récente est gardée, avec
+ *     un avertissement ;
+ *   - une valeur inconnue : ignorée, avec un avertissement ;
+ *   - une catégorie sur un relevé qui n'est pas de l'épargne : ignorée, avec
+ *     un avertissement.
+ * Un avertissement par compte et par cas, jamais un par ligne : une valeur
+ * mal écrite sur 24 mois donne un message, pas 24. Aucun relevé n'est écarté :
+ * les compteurs et les montants ne changent pas.
+ */
+function attribuerCategories(gardes: ReleveEnCours[], col: Collecteur, feuille: string): void {
+  const parCompte = new Map<string, ReleveEnCours[]>();
+  for (const g of gardes) {
+    const liste = parCompte.get(g.releve.compte);
+    if (liste) liste.push(g);
+    else parCompte.set(g.releve.compte, [g]);
+  }
+  const avertir = (ligne: number, message: string) =>
+    col.ajouter({ gravite: "avertissement", feuille, ligne, colonne: COLONNES_PATRIMOINE.categorie, message });
+  const lignesDe = (l: ReleveEnCours[]) => {
+    const n = l.map((x) => x.ligne).sort((a, b) => a - b);
+    return n.length === 1 ? `ligne ${n[0]}` : `lignes ${n.slice(0, -1).join(", ")} et ${n[n.length - 1]}`;
+  };
+
+  for (const [compte, liste] of parCompte) {
+    const epargne = liste.filter((g) => g.releve.nature === "Epargne");
+
+    const horsEpargne = liste.filter((g) => g.releve.nature !== "Epargne" && g.brutCategorie !== "");
+    if (horsEpargne.length) {
+      avertir(Math.min(...horsEpargne.map((g) => g.ligne)),
+        `Catégorie ignorée pour « ${compte} » (${lignesDe(horsEpargne)}) : elle ne sert qu'à un ` +
+        `compte d'épargne. Videz la case, ou mettez Epargne dans « ${COLONNES_PATRIMOINE.nature} ».`);
+    }
+
+    const inconnues = new Map<string, ReleveEnCours[]>();
+    const reconnues: { g: ReleveEnCours; categorie: CategorieEpargne }[] = [];
+    for (const g of epargne) {
+      if (g.brutCategorie === "") continue;
+      const categorie = CATEGORIES_PAR_CLE.get(cleCategorie(g.brutCategorie));
+      if (categorie) reconnues.push({ g, categorie });
+      else {
+        const l = inconnues.get(g.brutCategorie);
+        if (l) l.push(g);
+        else inconnues.set(g.brutCategorie, [g]);
+      }
+    }
+    for (const [valeur, l] of inconnues) {
+      avertir(Math.min(...l.map((g) => g.ligne)),
+        `Catégorie inconnue pour « ${compte} » : « ${valeur} » (${lignesDe(l)}). Elle est ignorée. ` +
+        `Attendu : ${CATEGORIES_EPARGNE.join(", ")}, ou une case vide.`);
+    }
+
+    // La plus récente : date la plus grande ; à date égale, la ligne la plus basse.
+    reconnues.sort((a, b) => a.g.releve.date.localeCompare(b.g.releve.date) || a.g.ligne - b.g.ligne);
+    const retenue = reconnues.length ? reconnues[reconnues.length - 1] : null;
+    const distinctes = [...new Set(reconnues.map((x) => x.categorie))];
+    if (retenue && distinctes.length > 1) {
+      const autres = reconnues.filter((x) => x.categorie !== retenue.categorie);
+      avertir(Math.min(...autres.map((x) => x.g.ligne)),
+        `« ${compte} » a plusieurs catégories : ${distinctes.map((c) => `« ${c} »`).join(", ")}. ` +
+        `Une catégorie ne change pas d'un mois à l'autre : la plus récente est gardée, ` +
+        `« ${retenue.categorie} » (ligne ${retenue.g.ligne}).`);
+    }
+
+    const categorie = retenue ? retenue.categorie : CATEGORIE_PAR_DEFAUT;
+    for (const g of epargne) g.releve.categorie = categorie;
+  }
+}
+
 /**
  * D-1 — lit la feuille `Patrimoine`, si elle existe. Son absence n'est pas une
  * erreur : rend `null`, et le rapport ne change pas.
@@ -1252,7 +1358,7 @@ function lirePatrimoine(
   const lire = (r: unknown[], champ: keyof typeof COLONNES_PATRIMOINE) =>
     idx[champ] === undefined ? null : r[idx[champ]];
 
-  const parCompteMois = new Map<string, { releve: ReleveSoldeLu; ligne: number }>();
+  const parCompteMois = new Map<string, ReleveEnCours>();
 
   for (let i = iEntete + 1; i < rows.length; i++) {
     const r = (rows[i] ?? []) as unknown[];
@@ -1331,8 +1437,11 @@ function lirePatrimoine(
       });
       if (!garderNouveau) continue;
     }
-    parCompteMois.set(cle, { releve, ligne });
+    parCompteMois.set(cle, { releve, ligne, brutCategorie: nettoyerTexte(lire(r, "categorie")) });
   }
+
+  // v2.4 — la catégorie, une par compte, seulement si la colonne existe.
+  if (idx.categorie !== undefined) attribuerCategories([...parCompteMois.values()], col, nom);
 
   const releves = [...parCompteMois.values()].map((v) => v.releve).sort((a, b) =>
     a.mk.localeCompare(b.mk) ||

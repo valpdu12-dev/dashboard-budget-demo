@@ -32,6 +32,7 @@ import type {
   RapportImport,
   ReleveSoldeLu,
 } from "@/services/lectureClasseur";
+import { CATEGORIES_EPARGNE, type CategorieEpargne } from "@/config/categoriesEpargne";
 
 /**
  * Version du schéma mémorisé.
@@ -265,6 +266,12 @@ export function lirePatrimoineStocke(o: unknown): PatrimoineLu | null {
       return null;
     }
     if (!estNombre(x.montant)) return null;
+    // v2.4 — facultative : absente d'un jeu mémorisé avant elle. Présente, elle
+    // doit être connue, et seulement sur un relevé d'épargne (règle du lecteur).
+    if (x.categorie !== undefined) {
+      if (x.nature !== "Epargne") return null;
+      if (!CATEGORIES_EPARGNE.includes(x.categorie as CategorieEpargne)) return null;
+    }
     releves.push({
       ordre: x.ordre as number | null,
       compte: x.compte,
@@ -273,6 +280,7 @@ export function lirePatrimoineStocke(o: unknown): PatrimoineLu | null {
       mk: x.mk,
       date: x.date,
       montant: x.montant,
+      ...(x.categorie !== undefined ? { categorie: x.categorie as CategorieEpargne } : {}),
     });
   }
 
