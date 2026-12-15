@@ -23,6 +23,12 @@
 //   4. Période : même découpage que `filtrerDonnees.ts` (non exporté là-bas,
 //      donc recopié ici plutôt que modifié).
 //
+// v2.4 — « Par nature » sépare l'épargne en ses catégories (colonne
+// facultative « Catégorie », `config/categoriesEpargne`) : PER, Assurance vie,
+// Bourse (CTO, PEA), Livret d'épargne, Autre épargne, puis Liquidité, puis
+// Immobilier. Sans catégorie (fichier v2.3) : « Epargne », comme avant. Les
+// KPI ne regardent que la nature : ils ne changent pas.
+//
 // Indépendant de l'écran Épargne (`calculEpargne.ts`, des flux) : aucun
 // calcul existant n'est appelé ni modifié, sauf `montantDepense`, LU.
 //
@@ -33,6 +39,7 @@
 
 import type { PeriodKey, Transaction } from "@/types";
 import type { NaturePatrimoine, ReleveSoldeLu } from "@/services/lectureClasseur";
+import { CATEGORIES_EPARGNE, type CategorieEpargne } from "@/config/categoriesEpargne";
 import type { Regles } from "@/calculs/regles";
 import { montantDepense } from "@/calculs/mouvements";
 import { dictionnaire } from "@/utils/dictionnaire";
@@ -73,6 +80,27 @@ function moisEntre(de: string, a: string): string[] {
 /** Natures dans l'ordre d'affichage. */
 export const NATURES: NaturePatrimoine[] = ["Epargne", "Liquidité", "Immobilier"];
 
+/** Une série « Par nature » : une catégorie d'épargne, ou une nature. */
+export type SerieNature = NaturePatrimoine | CategorieEpargne;
+
+/**
+ * Séries « Par nature », dans l'ordre d'affichage : les catégories d'épargne,
+ * puis « Epargne » (épargne sans catégorie), « Liquidité », « Immobilier ».
+ */
+export const ORDRE_PAR_NATURE: readonly SerieNature[] = [...CATEGORIES_EPARGNE, ...NATURES];
+
+/**
+ * La clé « Par nature » d'un compte ou d'un relevé : sa catégorie si c'est de
+ * l'épargne qui en porte une, sinon sa nature. LA même clé pour la série, sa
+ * légende et le filtre de la page.
+ *
+ * Exemple : un livret de catégorie « Livret d'épargne » → « Livret d'épargne » ;
+ * le même livret lu d'un fichier sans la colonne → « Epargne ».
+ */
+export function cleNature(c: { nature: NaturePatrimoine; categorie?: CategorieEpargne }): SerieNature {
+  return c.nature === "Epargne" && c.categorie ? c.categorie : c.nature;
+}
+
 /** Bien immobilier : banque « Immobilier » OU nature « Immobilier ». */
 export function estImmobilier(r: { banque: string; nature: NaturePatrimoine }): boolean {
   return r.banque === BANQUE_IMMOBILIER || r.nature === "Immobilier";
@@ -90,6 +118,8 @@ export interface InfoCompte {
   compte: string;
   banque: string;
   nature: NaturePatrimoine;
+  /** v2.4 — catégorie d'un compte d'épargne ; absente sans la colonne. */
+  categorie?: CategorieEpargne;
   ordre: number | null;
   /** Premier mois avec un relevé : avant, le compte n'est pas « actif ». */
   premierMois: string;
@@ -145,7 +175,11 @@ export function construireGrille(releves: ReleveSoldeLu[]): GrilleSoldes {
     const prev = infos.get(r.compte);
     const debut = prev && prev.premierMois < r.mk ? prev.premierMois : r.mk;
     if (!prev || r.mk >= dernierVu.get(r.compte)!) {
-      infos.set(r.compte, { compte: r.compte, banque: r.banque, nature: r.nature, ordre: r.ordre, premierMois: debut });
+      infos.set(r.compte, {
+        compte: r.compte, banque: r.banque, nature: r.nature,
+        ...(r.categorie !== undefined ? { categorie: r.categorie } : {}),
+        ordre: r.ordre, premierMois: debut,
+      });
       dernierVu.set(r.compte, r.mk);
     } else {
       infos.set(r.compte, { ...prev, premierMois: debut });
@@ -321,9 +355,9 @@ function serie(
     });
 }
 
-/** Natures présentes dans la grille, dans l'ordre de NATURES. */
-export function naturesOrdonnees(grille: GrilleSoldes): NaturePatrimoine[] {
-  return NATURES.filter((n) => grille.comptes.some((c) => c.nature === n));
+/** Séries « Par nature » présentes dans la grille, dans l'ordre de ORDRE_PAR_NATURE. */
+export function naturesOrdonnees(grille: GrilleSoldes): SerieNature[] {
+  return ORDRE_PAR_NATURE.filter((n) => grille.comptes.some((c) => cleNature(c) === n));
 }
 
 /**
@@ -336,11 +370,14 @@ export function serieParBanque(
   return serie(grille, plage, cles, (c) => c.banque);
 }
 
-/** Évolution « Par nature » (clés = natures présentes). */
+/**
+ * Évolution « Par nature » (clés = séries présentes : les catégories de
+ * l'épargne si le fichier en porte, sinon « Epargne » ; puis les natures).
+ */
 export function serieParNature(
   grille: GrilleSoldes, plage: PlageMois, cles: string[] = naturesOrdonnees(grille),
 ): LigneSerie[] {
-  return serie(grille, plage, cles, (c) => c.nature);
+  return serie(grille, plage, cles, cleNature);
 }
 
 /** Graphique « Détail par compte » : une clé par compte (nom du compte). */
@@ -557,7 +594,7 @@ export function calculerKpis(
 /** Filtre de la page par clic sur la légende du graphique Évolution. */
 export interface SelectionPatrimoine {
   par: "banque" | "nature";
-  /** Banques ou natures retenues (plusieurs possibles). */
+  /** Banques ou séries « Par nature » retenues (plusieurs possibles). */
   valeurs: string[];
 }
 
@@ -588,8 +625,8 @@ export interface ResultatPatrimoine {
   variations: VariationMois[];
   repartition: PartBanque[];
   comptes: LigneCompte[];
-  /** Natures présentes (légende « Par nature »), même si la page est filtrée. */
-  natures: NaturePatrimoine[];
+  /** Séries « Par nature » présentes (légende), même si la page est filtrée. */
+  natures: SerieNature[];
   /** Valeurs du filtre réellement appliquées (les inconnues sont écartées). */
   selection: string[];
   /** Mois du donut : `moisRepartition` s'il est valide, sinon le dernier mois complet. */
@@ -639,7 +676,7 @@ export function calculerPatrimoine(
   const connues: string[] = sel ? (sel.par === "banque" ? banques : natures) : [];
   const selection = sel ? sel.valeurs.filter((v) => connues.includes(v)) : [];
   const grille = selection.length
-    ? construireGrille(base.filter((r) => selection.includes(sel!.par === "banque" ? r.banque : r.nature)))
+    ? construireGrille(base.filter((r) => selection.includes(sel!.par === "banque" ? r.banque : cleNature(r))))
     : grilleBase;
 
   const mk = dernierMoisComplet(grille);

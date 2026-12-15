@@ -47,6 +47,12 @@ P6), jamais importée. KPI 6 : dépense nette de la page Dépenses
 (`montantDepense`), sans les types `transfert-interne` déclarés. Ne lit
 jamais la date du jour. Hook : `useSoldesPatrimoine`.
 
+*Format v2.4* : « Par nature » sépare l'épargne en ses catégories (`cleNature`,
+`ORDRE_PAR_NATURE` : PER, Assurance vie, Bourse (CTO, PEA), Livret d'épargne,
+Autre épargne, puis Liquidité, Immobilier). La même clé sert à la série, à la
+légende et au filtre de la page. Sans catégorie : « Epargne », comme avant. Les
+KPI ne regardent que la nature.
+
 ## Ce qui n'a pas été déplacé, et pourquoi
 
 `useBudgetData`, `useSalaryPageData` et `useSalaryInflationData` lisent encore

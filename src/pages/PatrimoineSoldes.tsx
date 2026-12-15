@@ -10,6 +10,10 @@
 // Indépendante du sous-onglet Épargne (flux, `useSavingsData`) : rien n'y est
 // lu ni modifié.
 //
+// v2.4 — « Par nature » montre les catégories de l'épargne quand le fichier en
+// porte (clé et ordre : `cleNature`, `ORDRE_PAR_NATURE`) ; la colonne « Nature »
+// du tableau des comptes aussi. Sans catégorie : « Épargne », comme avant.
+//
 // Sections : interrupteur immobilier · bandeau du filtre · messages (soldes
 // repris, saisie en cours) · 6 KPI · Évolution (aires empilées + total,
 // légende = filtre de toute la page) · Détail par compte (page filtrée) ·
@@ -18,9 +22,11 @@
 //
 // Ce qui diffère du privé, et pourquoi :
 //   1. Couleurs : aucune table par nom. Banque = couleur déclarée par la
-//      source pour cet organisme, sinon repli stable (`useCouleurs`) ; nature
-//      = repli stable ; compte = rang dans la palette (deux comptes d'une même
-//      sélection ne partagent jamais une couleur).
+//      source pour cet organisme, sinon repli stable (`useCouleurs`) ; série
+//      « Par nature » = `couleursParNature` (une nature garde sa couleur
+//      stable, une catégorie d'épargne prend la première couleur libre : deux
+//      séries ne partagent jamais une couleur) ; compte = rang dans la palette
+//      (deux comptes d'une même sélection ne partagent jamais une couleur).
 //   2. État « vide » : la DEMO ne garde pas le texte des avertissements de la
 //      feuille ; la page cite les compteurs de lecture à la place.
 
@@ -44,7 +50,8 @@ import { SkeletonPage } from "@/components/ui/Skeleton";
 
 import { useDataStore } from "@/stores/useDataStore";
 import { useSoldesPatrimoine } from "@/hooks/useSoldesPatrimoine";
-import { moisPrecedent, type SelectionPatrimoine } from "@/calculs/calculPatrimoine";
+import { cleNature, moisPrecedent, type SelectionPatrimoine } from "@/calculs/calculPatrimoine";
+import { couleursParNature } from "@/utils/couleursParNature";
 import { fmtAxe } from "@/utils/axeEuros";
 import type { CompteursPatrimoine } from "@/services/lectureClasseur";
 import { useChartSize } from "@/hooks/useChartSize";
@@ -85,7 +92,7 @@ function fmtMois(n: number): string {
   return `${n.toFixed(1).replace(".", ",")} mois`;
 }
 
-/** Libellé affiché d'une série : "Epargne" → "Épargne". */
+/** Libellé affiché d'une série : "Epargne" → "Épargne" (les catégories sont déjà écrites pour l'écran). */
 function libelleSerie(s: string): string {
   return s === "Epargne" ? "Épargne" : s;
 }
@@ -165,7 +172,8 @@ const COLONNES: Column<Ligne>[] = [
     render: (v) => <span className="text-text-sec">{String(v)}</span>,
   },
   {
-    key: "nature", label: "Nature", sortable: true,
+    // La catégorie pour un compte d'épargne qui en porte une, sinon la nature.
+    key: "natureAffichee", label: "Nature", sortable: true,
     render: (v) => <span className="text-text-sec">{libelleSerie(String(v))}</span>,
   },
   {
@@ -239,7 +247,10 @@ export default function PatrimoineSoldes() {
   }, [p.comptesSerie]);
 
   const series: string[] = vue === "banque" ? p.banques : p.natures;
-  const couleurSerie = (s: string) => (vue === "banque" ? couleurs.organisme(s) : couleurs.type(s));
+  // Par nature : deux séries jamais de la même couleur, ni celle du Total.
+  const couleursNature = useMemo(() => couleursParNature(p.natures, [COULEUR_TOTAL]), [p.natures]);
+  const couleurSerie = (s: string) =>
+    (vue === "banque" ? couleurs.organisme(s) : couleursNature.get(s) ?? couleurs.type(s));
 
   const donneesG1 = useMemo(
     () => (vue === "banque" ? p.serieParBanque : p.serieParNature).map((l) => ({ ...l, label: mkLabel(l.mk) })),
@@ -270,7 +281,7 @@ export default function PatrimoineSoldes() {
   const lignesTableau = useMemo(
     () => p.comptes
       .filter((c) => !banqueActive || (pageFiltree ? c.compte : c.banque) === banqueActive)
-      .map((c) => ({ ...c, tendance: c.historique.map((h) => h.solde) })) as unknown as Ligne[],
+      .map((c) => ({ ...c, natureAffichee: cleNature(c), tendance: c.historique.map((h) => h.solde) })) as unknown as Ligne[],
     [p.comptes, banqueActive, pageFiltree],
   );
   const totalTableau = useMemo(() => lignesTableau.reduce((s, l) => s + Number(l.solde), 0), [lignesTableau]);
