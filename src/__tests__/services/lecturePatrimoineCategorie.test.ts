@@ -152,13 +152,17 @@ describe("avec la colonne Catégorie", () => {
     expect(categories(r2)).toEqual(categories(r));
   });
 
-  it("les cinq libellés sont reconnus, apostrophe courbe et accents libres", () => {
+  it("les cinq libellés sont reconnus, apostrophe courbe, accents, tiret et espaces libres", () => {
     const ecritures: [string, string][] = [
       ["PER", "PER"], ["per", "PER"],
       ["Assurance vie", "Assurance vie"],
       ["Bourse (CTO, PEA)", "Bourse (CTO, PEA)"],
       ["Livret d'épargne", "Livret d'épargne"], ["livret d’epargne", "Livret d'épargne"],
       ["Autre épargne", "Autre épargne"], ["AUTRE EPARGNE", "Autre épargne"],
+      // Un tiret vaut une espace ; espaces libres autour d'une virgule ou d'une parenthèse.
+      ["Assurance-vie", "Assurance vie"], ["assurance\u2013vie", "Assurance vie"],
+      ["Bourse (CTO,PEA)", "Bourse (CTO, PEA)"], ["bourse ( cto , pea )", "Bourse (CTO, PEA)"],
+      ["Autre-épargne", "Autre épargne"],
     ];
     for (const [ecrit, attendu] of ecritures) {
       const rx = lire(feuille(avec({ 8: ecrit })));

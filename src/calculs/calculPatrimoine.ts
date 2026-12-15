@@ -672,11 +672,19 @@ export function calculerPatrimoine(
   const natures = naturesOrdonnees(grilleBase);
 
   // Filtre de la page (clic légende) : valeurs inconnues écartées.
+  // Un COMPTE est gardé ou non, avec la clé de la série (celle de son relevé
+  // le plus récent) : un compte qui a changé de banque ou de nature en route
+  // sort tout entier, jamais mois par mois.
   const sel = opts.selection;
   const connues: string[] = sel ? (sel.par === "banque" ? banques : natures) : [];
   const selection = sel ? sel.valeurs.filter((v) => connues.includes(v)) : [];
+  const comptesRetenus = new Set(
+    grilleBase.comptes
+      .filter((c) => selection.includes(sel?.par === "banque" ? c.banque : cleNature(c)))
+      .map((c) => c.compte),
+  );
   const grille = selection.length
-    ? construireGrille(base.filter((r) => selection.includes(sel!.par === "banque" ? r.banque : cleNature(r))))
+    ? construireGrille(base.filter((r) => comptesRetenus.has(r.compte)))
     : grilleBase;
 
   const mk = dernierMoisComplet(grille);

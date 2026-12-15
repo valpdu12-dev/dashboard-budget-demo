@@ -197,6 +197,49 @@ describe("clic sur la légende : même clé que la série", () => {
   });
 });
 
+describe("un compte qui change de nature ou de banque en route : filtré tout entier", () => {
+  /** Un relevé de fin de mois, 2026-01 à 2026-04. */
+  const r = (compte: string, m: number, nature: ReleveSoldeLu["nature"], banque: string, montant: number,
+    categorie?: CategorieEpargne): ReleveSoldeLu => ({
+    ordre: null, compte, nature, banque, mk: `2026-0${m}`, date: `2026-0${m}-28`, montant,
+    ...(categorie ? { categorie } : {}),
+  });
+  // X : PER en janvier et février, puis Liquidité. Y : PER tous les mois.
+  const jeu = [1, 2, 3, 4].flatMap((m) => [
+    m <= 2 ? r("X", m, "Epargne", "Banque A", 1000, "PER") : r("X", m, "Liquidité", "Banque A", 50),
+    r("Y", m, "Epargne", "Banque A", 100, "PER"),
+  ]);
+
+  it("« PER » garde Y seul (X est rangé en Liquidité, comme dans la série) ; avril reste complet", () => {
+    const tout = calculerPatrimoine(jeu, opts, R);
+    expect(tout.serieParNature.find((l) => l.mk === "2026-04")!.PER).toBe(100);
+    const res = calculerPatrimoine(jeu, { ...opts, selection: { par: "nature", valeurs: ["PER"] } }, R);
+    expect(res.comptesSerie).toEqual(["Y"]);
+    expect(res.dernierMoisComplet).toBe("2026-04");
+    expect(res.kpis!.total).toBe(100);
+  });
+
+  it("« Liquidité » garde X tout entier, ses mois en PER compris", () => {
+    const res = calculerPatrimoine(jeu, { ...opts, selection: { par: "nature", valeurs: ["Liquidité"] } }, R);
+    expect(res.comptesSerie).toEqual(["X"]);
+    expect(res.serieParCompte.map((l) => l.X)).toEqual([1000, 1000, 50, 50]);
+    expect(res.kpis!.total).toBe(50);
+  });
+
+  it("par banque : un compte passé de la banque A à la banque B suit la banque B", () => {
+    const jeuB = [1, 2, 3, 4].flatMap((m) => [
+      r("Z", m, "Liquidité", m <= 2 ? "Banque A" : "Banque B", 10),
+      r("W", m, "Liquidité", "Banque A", 20),
+    ]);
+    const a = calculerPatrimoine(jeuB, { ...opts, selection: { par: "banque", valeurs: ["Banque A"] } }, R);
+    expect(a.comptesSerie).toEqual(["W"]);
+    expect(a.dernierMoisComplet).toBe("2026-04");
+    const b = calculerPatrimoine(jeuB, { ...opts, selection: { par: "banque", valeurs: ["Banque B"] } }, R);
+    expect(b.comptesSerie).toEqual(["Z"]);
+    expect(b.serieParCompte).toHaveLength(4);
+  });
+});
+
 describe("interrupteur immobilier", () => {
   it("coupé : le bien (banque « Immobilier ») sort, et « Autre épargne » avec lui", () => {
     const res = calculerPatrimoine(avecCategories(), { ...opts, inclureImmobilier: false }, R);

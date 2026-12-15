@@ -280,9 +280,20 @@ const NATURES_PATRIMOINE = new Map<string, NaturePatrimoine>([
   ["immobilier", "Immobilier"],
 ]);
 
-/** Clé de comparaison d'une catégorie : casse, accents et apostrophe courbe libres. */
+/**
+ * Clé de comparaison d'une catégorie : casse, accents et apostrophe courbe
+ * libres ; un tiret vaut une espace ; les espaces autour d'une virgule ou
+ * d'une parenthèse ne comptent pas.
+ * Exemple : « Assurance-vie » = « Assurance vie » ; « Bourse (CTO,PEA) » =
+ * « Bourse (CTO, PEA) ».
+ */
 function cleCategorie(v: unknown): string {
-  return normaliserCle(v).replace(/[\u2018\u2019]/g, "'");
+  return normaliserCle(v)
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[-\u2010-\u2014]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/\s*([,()])\s*/g, "$1")
+    .trim();
 }
 
 const CATEGORIES_PAR_CLE = new Map<string, CategorieEpargne>(

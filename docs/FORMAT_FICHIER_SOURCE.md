@@ -288,7 +288,7 @@ date**. Ce n'est pas un mouvement : c'est ce que le relevé affiche ce jour-là.
 | `Banque` | **oui** (la colonne) | L'établissement. Pour un bien : `Immobilier` |
 | `Date` | **oui** | La date du solde, en fin de mois. Seul le mois est retenu : 01/06 et 30/06 = juin |
 | `Montant` | **oui** | Le solde. Négatif possible (découvert) |
-| `Catégorie` | non — **v2.4** | Pour un compte d'épargne : `PER`, `Assurance vie`, `Bourse (CTO, PEA)`, `Livret d'épargne` ou `Autre épargne` (casse et accents libres). Vide = `Autre épargne` |
+| `Catégorie` | non — **v2.4** | Pour un compte d'épargne : `PER`, `Assurance vie`, `Bourse (CTO, PEA)`, `Livret d'épargne` ou `Autre épargne` (casse et accents libres ; un tiret vaut une espace : `Assurance-vie` ; espaces libres autour d'une virgule ou d'une parenthèse). Vide = `Autre épargne` |
 
 **L'en-tête est cherché**, contrairement aux autres feuilles : c'est la
 première des **50 premières lignes** qui porte `Transaction` et `Montant`. Un

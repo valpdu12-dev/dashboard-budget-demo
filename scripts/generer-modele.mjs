@@ -714,7 +714,7 @@ valider(wsPat, PAT_PLAGE("E"), DATE_PLAUSIBLE, "Date",
   "Une date entre 2000 et 2099, en fin de mois, par exemple 31/03/2026.");
 valider(wsPat, PAT_PLAGE("F"), UN_NOMBRE, "Montant",
   "Un nombre, par exemple 1520,40. Négatif possible (découvert). Laissez vide si le solde n'est pas encore connu.");
-// Avertissement, pas arrêt (décision Q2) : le lecteur accepte une valeur hors
+// Avertissement, pas arrêt : le lecteur accepte une valeur hors
 // liste, la signale, et range le compte en « Autre épargne ».
 valider(wsPat, PAT_PLAGE("G"), LISTE("ListeCategoriesEpargne"), "Catégorie",
   "Choisissez PER, Assurance vie, Bourse (CTO, PEA), Livret d'épargne ou Autre épargne, ou laissez vide. " +
